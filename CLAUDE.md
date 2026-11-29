@@ -345,7 +345,7 @@ Carried over from `HANDOVER-open-questions.md` on branch `handover-open-question
 4. Test rows: ANSWERED. The owner said delete; the 3 rows in `public.listing_requests` (email `claude-form-test@example.com`) were deleted 29 Nov 2026, leaving 7 real requests.
 5. City photos: ANSWERED. The owner topped up fal.ai with a $10 budget; on 29 Nov 2026 the 33 missing cities got photos and Montreal, Allentown and Edison were redone (about $6.60).
 6. Logo pink vs button pink: ANSWERED. On 29 Nov 2026 the owner chose to leave them as they are (logo `#EE1E80`, buttons `#ff3eb5`). Revisit only in a rebrand.
-7. The social sharing image still shows the old text logo. Switch to the new logo?
+7. Social sharing image: ANSWERED. On 29 Nov 2026 it was switched to the new logo. `src/app/opengraph-image.tsx` now draws the logo shapes exported from `src/components/Wordmark.tsx`, so both stay in step.
 8. Check: a visit to recruiterlink.com shows in Plausible.
 9. Check: sign in at recruiterlink.com/account/sign-in on the live site.
 10. Check: does the contact form confirmation land in the inbox or junk?
