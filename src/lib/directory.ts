@@ -36,6 +36,7 @@ import {
   resolveLegacySlug,
   searchAgencies,
   suggestCities,
+  suggestSearch,
   type AgencySummary,
   type CityWithStats,
   type CountryWithCounts,
@@ -308,6 +309,14 @@ export async function getCitySuggestions(countryId: number, typed: string) {
   cacheLife("hours");
   cacheTag(DIRECTORY_TAG, COUNTRIES_TAG);
   return suggestCities(countryId, typed);
+}
+
+/** Suggestions under the search box for the typed text (lower case). */
+export async function getSearchSuggestions(typed: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(DIRECTORY_TAG, COUNTRIES_TAG, SPECIALISMS_TAG);
+  return suggestSearch(typed);
 }
 
 /** Search results. Short-lived: the same search is often repeated. */

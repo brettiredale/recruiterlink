@@ -471,6 +471,7 @@ export type Database = {
           name: string
           photo_path: string | null
           region_id: number | null
+          search_key: string | null
           slug: string
         }
         Insert: {
@@ -480,6 +481,7 @@ export type Database = {
           name: string
           photo_path?: string | null
           region_id?: number | null
+          search_key?: never
           slug: string
         }
         Update: {
@@ -489,6 +491,7 @@ export type Database = {
           name?: string
           photo_path?: string | null
           region_id?: number | null
+          search_key?: never
           slug?: string
         }
         Relationships: [
@@ -1182,6 +1185,20 @@ export type Database = {
           new_website: string
         }
         Returns: string
+      }
+      suggest_search: {
+        Args: { max_rows?: number; typed: string }
+        Returns: {
+          agency_count: number | null
+          city_name: string | null
+          country_name: string | null
+          country_slug: string | null
+          is_premium: boolean | null
+          kind: string
+          name: string
+          region_code: string | null
+          slug: string
+        }[]
       }
       add_my_photo: {
         Args: { new_caption: string; new_path: string; target_agency: string }

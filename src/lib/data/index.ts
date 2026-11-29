@@ -39,3 +39,4 @@ export {
 } from "./agencies";
 export { getDirectoryTotals } from "./totals";
 export { listRegions, matchCity, suggestCities, type RegionOption, type CityMatch } from "./regions";
+export { suggestSearch, type SearchSuggestion } from "./suggestions";

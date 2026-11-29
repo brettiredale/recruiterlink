@@ -2,6 +2,7 @@ import Form from "next/form";
 import { useId } from "react";
 import { cx } from "./cx";
 import { SparkleIcon } from "./icons";
+import { SearchSuggestInput } from "./SearchSuggestInput";
 import { VoiceSearchButton } from "./VoiceSearchButton";
 
 export type SearchBoxProps = {
@@ -24,8 +25,9 @@ export type SearchBoxProps = {
 };
 
 /**
- * The AI search bar: text box, voice button and Search button. A real GET
- * form, so it works before (and without) any script loading.
+ * The AI search bar: text box (with suggestions as you type), voice button
+ * and Search button. A real GET form, so it works before (and without) any
+ * script loading.
  */
 export function SearchBox({
   variant = "hero",
@@ -47,7 +49,7 @@ export function SearchBox({
       role="search"
       aria-label={formLabel}
       className={cx(
-        "flex w-full flex-wrap items-center gap-2 border-2 border-navy bg-white text-left transition-shadow",
+        "relative flex w-full flex-wrap items-center gap-2 border-2 border-navy bg-white text-left transition-shadow",
         "focus-within:ring-4 focus-within:ring-indigo/35",
         // A pill on wider screens; a rounded two-row box on phones.
         "rounded-[28px] p-2 sm:flex-nowrap sm:rounded-full",
@@ -68,15 +70,11 @@ export function SearchBox({
         <label htmlFor={inputId} className="sr-only">
           {label}
         </label>
-        <input
+        <SearchSuggestInput
           id={inputId}
-          type="search"
           name={paramName}
           defaultValue={defaultValue}
           placeholder={placeholder}
-          required
-          autoComplete="off"
-          enterKeyHint="search"
           className={cx(
             "min-w-0 flex-1 appearance-none border-0 bg-transparent px-1.5 text-navy outline-none placeholder:text-[#6B6490] [&::-webkit-search-cancel-button]:appearance-none",
             hero ? "py-3.5 text-[17px] sm:text-[19px]" : "py-3 text-[17px] sm:text-lg",
