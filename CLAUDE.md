@@ -348,7 +348,7 @@ Carried over from `HANDOVER-open-questions.md` on branch `handover-open-question
 7. Social sharing image: ANSWERED. On 29 Nov 2026 it was switched to the new logo. `src/app/opengraph-image.tsx` now draws the logo shapes exported from `src/components/Wordmark.tsx`, so both stay in step.
 8. Plausible: ANSWERED. On 29 Nov 2026 the owner confirmed a live visit shows in the Plausible dashboard.
 9. Live sign-in: ANSWERED. On 29 Nov 2026 the owner signed in on the live site with the email code; it worked.
-10. Check: does the contact form confirmation land in the inbox or junk?
+10. Contact form confirmation: ANSWERED. On 29 Nov 2026 the owner sent a test through /contact; the "We have received your request" email landed in the Gmail inbox. SPF (send.), DKIM (resend._domainkey) and DMARC (p=none) are in place.
 11. Check: has Search Console read the 8 smaller sitemaps?
 12. A separate test database (testing touches live data today; may add a Supabase cost).
 13. Supabase permission is "always allow", which also covers the Lovelio project.
