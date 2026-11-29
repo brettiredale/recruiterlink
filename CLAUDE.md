@@ -168,8 +168,15 @@ nothing; every table has row level security.
   `country_stats`, `city_stats` (has `is_indexable`: true at 3 or more
   agencies, never stored), `specialism_stats`, `city_specialism_stats`,
   `country_specialism_stats`, `directory_totals`.
-- Search: function `search_agencies(search_query, country_slug, city_slug,
-  result_limit, result_offset)`; Postgres full-text, premium first.
+- Search: function `find_agencies(search_query, country_slug, city_slug,
+  result_limit, result_offset)`. Tiers: exact name, name starts with,
+  a name word starts with, name contains, close name (typo, one-word
+  queries), full-text with the rare words in the name, other full-text.
+  Premium first within a tier. Names are kept in
+  `private.agency_search_names` (trigger on agencies). Typo fixes and word
+  rarity come from `private.search_words`; rebuild it after a large import
+  with `select private.refresh_search_words();` (about 17 s).
+  The old `search_agencies` is no longer called.
 - To list premium first then by name: `order by is_premium desc, sort_name`.
 - Types: `src/lib/database.types.ts` (regenerate after any migration).
 - Data layer for pages, `src/lib/data` (import from `@/lib/data`); plain
@@ -235,7 +242,7 @@ The public pages, built 12 Nov 2026. Addresses are built only in
   agency page. The www host redirects to the bare domain.
 - Search (`src/lib/search-query.ts`): plain rules, no AI. The text after
   the last " in " is tried as a city or country; what is left is matched to
-  a specialism or searched as keywords with `search_agencies`.
+  a specialism or searched as keywords with `find_agencies`.
 - Forms: `/for-agencies` and `/contact` store requests in
   `public.listing_requests` (the public can insert and nothing else; a
   trigger allows 3 an hour per email and 200 an hour in all; a hidden

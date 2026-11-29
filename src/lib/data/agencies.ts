@@ -244,10 +244,14 @@ type SearchOptions = {
 };
 
 /**
- * Free-text search over published agencies (name, city, country,
- * specialisms, introduction and description). Premium first, then best
- * match. Uses Postgres full-text search; quotes and a leading minus work as
- * in a web search ("executive search" -london).
+ * Search over published agencies (name, city, country, specialisms,
+ * introduction and description), via public.find_agencies. Name matches
+ * come first: exact, then starting with the query ("tribe" -> Tribe28,
+ * "yor" -> YorTeam), then containing it, then close names for typos
+ * ("yorteem" -> YorTeam). Then full-text matches, with rare words in the
+ * name before the rest. Premium first within each of those tiers. Misspelt
+ * words are corrected ("recrutment"); quotes and a leading minus work as in a
+ * web search ("executive search" -london).
  */
 export async function searchAgencies(
   query: string,
@@ -257,7 +261,7 @@ export async function searchAgencies(
   if (!text) return [];
   const rows = unwrapRows(
     await getSupabaseServerClient()
-      .rpc("search_agencies", {
+      .rpc("find_agencies", {
         search_query: text,
         country_slug: options.countrySlug,
         city_slug: options.citySlug,

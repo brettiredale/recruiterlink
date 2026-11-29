@@ -1067,6 +1067,44 @@ export type Database = {
         Args: { approve: boolean; request_id: string }
         Returns: undefined
       }
+      find_agencies: {
+        Args: {
+          city_slug?: string
+          country_slug?: string
+          result_limit?: number
+          result_offset?: number
+          search_query: string
+        }
+        Returns: {
+          city_id: number | null
+          country_id: number
+          created_at: string
+          description: string | null
+          domain: string | null
+          duplicate_of: string | null
+          id: string
+          introduction: string | null
+          is_claimed: boolean
+          is_premium: boolean | null
+          legacy_slug: string | null
+          logo_path: string | null
+          name: string
+          plan: string
+          quality_score: number | null
+          search_vector: unknown
+          slug: string
+          sort_name: string | null
+          status: string
+          updated_at: string
+          website: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "agencies"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       match_city: {
         Args: { place: string; region?: string; target_country: number }
         Returns: {
