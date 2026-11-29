@@ -349,6 +349,6 @@ Carried over from `HANDOVER-open-questions.md` on branch `handover-open-question
 8. Plausible: ANSWERED. On 29 Nov 2026 the owner confirmed a live visit shows in the Plausible dashboard.
 9. Live sign-in: ANSWERED. On 29 Nov 2026 the owner signed in on the live site with the email code; it worked.
 10. Contact form confirmation: ANSWERED. On 29 Nov 2026 the owner sent a test through /contact; the "We have received your request" email landed in the Gmail inbox. SPF (send.), DKIM (resend._domainkey) and DMARC (p=none) are in place.
-11. Check: has Search Console read the 8 smaller sitemaps?
+11. Search Console sitemaps: ANSWERED. Google had read only `sitemap.xml` (12 Nov 2026), not the child sitemaps. On 29 Nov 2026 `sitemap.xml` and all 9 child sitemaps under `/sitemaps/` were submitted as full URLs (the property is a domain property, so `https://recruiterlink.com/...` is required). All 10 show Success; 32,380 pages discovered. Home page indexing was re-requested. Check the Pages report again about 6 Dec 2026; indexing takes weeks.
 12. A separate test database (testing touches live data today; may add a Supabase cost).
 13. Supabase permission is "always allow", which also covers the Lovelio project.
