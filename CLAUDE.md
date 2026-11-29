@@ -347,7 +347,7 @@ Carried over from `HANDOVER-open-questions.md` on branch `handover-open-question
 6. Logo pink vs button pink: ANSWERED. On 29 Nov 2026 the owner chose to leave them as they are (logo `#EE1E80`, buttons `#ff3eb5`). Revisit only in a rebrand.
 7. Social sharing image: ANSWERED. On 29 Nov 2026 it was switched to the new logo. `src/app/opengraph-image.tsx` now draws the logo shapes exported from `src/components/Wordmark.tsx`, so both stay in step.
 8. Plausible: ANSWERED. On 29 Nov 2026 the owner confirmed a live visit shows in the Plausible dashboard.
-9. Check: sign in at recruiterlink.com/account/sign-in on the live site.
+9. Live sign-in: ANSWERED. On 29 Nov 2026 the owner signed in on the live site with the email code; it worked.
 10. Check: does the contact form confirmation land in the inbox or junk?
 11. Check: has Search Console read the 8 smaller sitemaps?
 12. A separate test database (testing touches live data today; may add a Supabase cost).
