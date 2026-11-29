@@ -251,15 +251,16 @@ The public pages, built 12 Nov 2026. Addresses are built only in
   pages), ItemList (lists), EmploymentAgency (agency pages), FAQPage. Only
   database facts; no ratings, reviews, founding years or staff numbers.
 
-## City photos (status 12 Nov 2026, after second run)
+## City photos (status 29 Nov 2026, after third run)
 
 - Storage bucket `city-photos` (public read, JPEG/WebP, 1.5 MB limit, no public write or list) holds AI-generated photos named `<city id>.jpg` (1600x900), recorded in `cities.photo_path`.
-- 249 of the 267 cities with ten or more agencies have one. The 18 without: Halifax (its request failed) and 17 cities with exactly ten agencies (Barneveld, Burnaby, Concord, Duluth, Edina, Farmington Hills, Frederiksberg, Germiston, Littleton, Marina del Rey, Parsippany-Troy Hills, Pleasanton, Roodepoort, Roseville, San Mateo, Venlo, Wayne). The owner's fal.ai balance is at zero again ($50 spent in total): do not generate more without a top-up AND an agreed budget.
-- Cost lesson: the second $25 bought 149 images from `fal-ai/nano-banana-pro` ("1K", web search on, about 20 seconds each, one failure in 150), so budget about 17 cents an image, not the listed 15 (not confirmed on the billing page). Never use FLUX 3 in a Claude cloud session: the proxy cuts requests at 30 seconds and failed requests appear to be billed. The 18 missing cities plus the redos below need about $4.
-- 75 photos are FLUX 3 and 174 nano-banana-pro. Worth redoing: Montreal and Allentown (weak FLUX images), Edison (dull street). Auckland, Amersfoort, Sharjah and Baltimore were cropped by hand (wrong bridge, white borders, a brand sign). Small-town and suburb images are plausible for the region, not verified views.
-- Edge function `upload-city-photo` is a retired one-off (answers 410). Its working source is kept at `supabase/functions/upload-city-photo/working-source.reference.ts.txt`; a continuation needs a fresh one-time token hash deployed, then the stub put back. Scripts are in `scripts/city-photos/` (`gen2.py` is the capped nano-banana-only generator; `meta.py` holds prompts and region hints). Job lists and logs were in the session scratchpad and do not survive.
-- United States cities have no state in the data, so same-named towns (Arlington, Rochester, Troy, Aurora, Columbia, Wilmington, Glendale, Wayne) are guesses when generating.
-- City pages cache for a day, so new photos appear on the next deploy or within a day.
+- Every city with ten or more published agencies has a photo (282 cities in all have one). The third run (29 Nov 2026, on the owner's computer) added 33 cities and redid Montreal, Allentown and Edison: 39 requests to `fal-ai/nano-banana-pro`, about $6.60 of an agreed $10 budget. Do not generate more without a top-up AND an agreed budget.
+- Cost: budget about 17 cents an image ("1K", web search on, about 17 seconds each). Never use FLUX 3. Three requests in the third run broke mid-download (IncompleteRead) and were retried; count them as billed.
+- About 70 photos are still FLUX 3, the rest nano-banana-pro. Auckland, Amersfoort, Sharjah and Baltimore were cropped by hand (wrong bridge, white borders, a brand sign). Small-town and suburb images are plausible for the region, not verified views.
+- Edge function `upload-city-photo` is a retired one-off (answers 410). Its working source is kept at `supabase/functions/upload-city-photo/working-source.reference.ts.txt`. To run again: make a random token, deploy the working source with its SHA-256 hash (verify_jwt on, call it with the legacy anon JWT plus `x-job-token`), upload, then deploy the stub again. No secret key is needed.
+- Scripts are in `scripts/city-photos/` (`gen2.py` is the capped nano-banana-only generator; `meta.py` holds prompts and region hints). `gen2.py` sends no fal.ai key: add `Authorization: Key <key>`. On the owner's computer the key is in `~/.config/recruiterlink/fal.key` (never in the repo). `cities.json` is not in the repo: build it from the database.
+- Cities have a region (`cities.region_id`); use it, not the hints in `meta.py`. `meta.py` says Arlington is in Texas, but city 3168 is Arlington, Virginia.
+- City pages cache for a day, so new photos appear on the next deploy or within a day. Vercel's cache-tag purge answers "CDN Cache Namespace not found" for this project.
 
 ## Launch (owner's go-ahead given 12 Nov 2026)
 
@@ -342,7 +343,7 @@ Carried over from `HANDOVER-open-questions.md` on branch `handover-open-question
 2. Firecrawl and AI keys: ANSWERED (see AI service).
 3. Stripe keys in Vercel: ANSWERED. `STRIPE_SECRET_KEY` (Sensitive, Production and Preview) added 13 Nov 2026 = restricted key `recruiterlink-vercel` on Magic Hire Technologies (acct_1UBJbnAuVFaJ0APt), Stripe's "Recurring subscriptions and billing" template. The `RecruiterLink` key tagged Agent is Claude's read-only key, not the site's. `STRIPE_WEBHOOK_SECRET` is added when the webhook route is built. Every Checkout Session must pass `managed_payments: { enabled: false }` (Managed Payments is on by default on this account).
 4. Test rows: ANSWERED. The owner said delete; the 3 rows in `public.listing_requests` (email `claude-form-test@example.com`) were deleted 29 Nov 2026, leaving 7 real requests.
-5. Last 18 city photos: about $4 of fal.ai credit. Top up, or leave them?
+5. City photos: ANSWERED. The owner topped up fal.ai with a $10 budget; on 29 Nov 2026 the 33 missing cities got photos and Montreal, Allentown and Edison were redone (about $6.60).
 6. Logo pink `#EE1E80` and button pink differ slightly. Match them, or leave?
 7. The social sharing image still shows the old text logo. Switch to the new logo?
 8. Check: a visit to recruiterlink.com shows in Plausible.
