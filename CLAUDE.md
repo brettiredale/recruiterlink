@@ -39,8 +39,12 @@ external bot through a connector.
 ## How changes go live
 
 - The site is live. Every code change goes to a branch and its Vercel
-  preview, is tested (lint, types, build, and a run of the affected pages),
-  and waits for the owner's approval before it reaches `main`.
+  preview and is tested (lint, types, build, and a run of the affected pages).
+- Standing approval (owner, 29 Nov 2026): "no more asking for permission
+  on things on this project". Claude pushes, merges to `main`, and applies
+  tested migrations without asking, then reports what went live. Test each
+  migration in a rolled-back run first. Keys, payments and credentials stay
+  with the owner.
 - Notes-only changes to this file are the one exception: they may go on
   `main` directly.
 - The owner is not technical. Explain things in plain language, and give
