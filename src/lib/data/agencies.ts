@@ -1,3 +1,4 @@
+import { embedTexts, toVectorText } from "@/lib/openai";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   AGENCY_DETAIL_COLUMNS,
@@ -243,6 +244,26 @@ type SearchOptions = {
   offset?: number;
 };
 
+/** Wait at most this long for OpenAI before searching on words alone. */
+const EMBED_TIMEOUT_MS = 1500;
+
+/**
+ * The meaning fingerprint of a search, as pgvector text, or undefined when
+ * the query is too short, the key is missing, or OpenAI is slow or refuses.
+ */
+async function embedQuery(text: string): Promise<string | undefined> {
+  if (text.length < 3) return undefined;
+  try {
+    const [vector] = await embedTexts([text.slice(0, 500)], {
+      signal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
+    });
+    return toVectorText(vector);
+  } catch (error) {
+    console.warn("Search by meaning skipped:", error instanceof Error ? error.message : error);
+    return undefined;
+  }
+}
+
 /**
  * Search over published agencies (name, city, country, specialisms,
  * introduction and description), via public.find_agencies. Name matches
@@ -251,7 +272,9 @@ type SearchOptions = {
  * ("yorteem" -> YorTeam). Then full-text matches, with rare words in the
  * name before the rest. Premium first within each of those tiers. Misspelt
  * words are corrected ("recrutment"); quotes and a leading minus work as in a
- * web search ("executive search" -london).
+ * web search ("executive search" -london). Agencies close in meaning join the
+ * full-text matches ("people to staff a hospital ward" finds nursing
+ * agencies), when OpenAI answers in time; otherwise words alone are used.
  */
 export async function searchAgencies(
   query: string,
@@ -259,6 +282,7 @@ export async function searchAgencies(
 ): Promise<AgencySummary[]> {
   const text = query.trim();
   if (!text) return [];
+  const queryEmbedding = await embedQuery(text);
   const rows = unwrapRows(
     await getSupabaseServerClient()
       .rpc("find_agencies", {
@@ -267,6 +291,7 @@ export async function searchAgencies(
         city_slug: options.citySlug,
         result_limit: options.limit ?? 20,
         result_offset: options.offset ?? 0,
+        query_embedding: queryEmbedding,
       })
       .select(AGENCY_SUMMARY_COLUMNS)
       .overrideTypes<AgencySummaryRow[], { merge: false }>(),
