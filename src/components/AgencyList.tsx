@@ -27,6 +27,8 @@ export type AgencyListProps = {
   minCardWidth?: AgencyGridProps["minCardWidth"];
   /** Count the cards' views and clicks under this place in the admin stats. */
   trackAs?: CardSource;
+  /** With trackAs "search": the logged search, so a click marks it (see src/lib/search-log.ts). */
+  searchId?: string;
   className?: string;
 };
 
@@ -36,6 +38,7 @@ export function AgencyList({
   headingLevel = "h3",
   minCardWidth,
   trackAs,
+  searchId,
   className,
 }: AgencyListProps) {
   if (agencies.length === 0) return null;
@@ -46,5 +49,7 @@ export function AgencyList({
       ))}
     </AgencyGrid>
   );
-  return trackAs ? <TrackCards source={trackAs}>{grid}</TrackCards> : grid;
+  return trackAs ? <TrackCards source={trackAs} search={searchId}>
+      {grid}
+    </TrackCards> : grid;
 }

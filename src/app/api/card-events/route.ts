@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server";
-import { isProbablyBot, parseCardEvents } from "@/lib/card-events";
+import { clickedSearches, isProbablyBot, parseCardEvents } from "@/lib/card-events";
 import { hasSupabaseSecretKey } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -34,8 +34,17 @@ export async function POST(request: NextRequest) {
   }
 
   after(async () => {
-    const { error } = await getSupabaseAdminClient().rpc("record_card_events", { events });
+    const supabase = getSupabaseAdminClient();
+    const counted = events.map(({ agency, source, kind }) => ({ agency, source, kind }));
+    const { error } = await supabase.rpc("record_card_events", { events: counted });
     if (error) console.error("record_card_events failed", error.message);
+
+    // A click in search results: that search found something useful.
+    const searches = clickedSearches(events);
+    if (searches.length > 0) {
+      const { error: markError } = await supabase.rpc("mark_searches_clicked", { ids: searches });
+      if (markError) console.error("mark_searches_clicked failed", markError.message);
+    }
   });
   return done;
 }

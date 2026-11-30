@@ -16,13 +16,28 @@ export const CARD_SOURCE_LABELS: Record<CardSource, string> = {
 };
 
 export type CardEventKind = "view" | "click";
-export type CardEvent = { agency: string; source: CardSource; kind: CardEventKind };
+export type CardEvent = {
+  agency: string;
+  source: CardSource;
+  kind: CardEventKind;
+  /** On a click in search results: the logged search it came from (private.search_log). */
+  search?: string;
+};
 
 export const CARD_EVENTS_PATH = "/api/card-events";
 /** Most events one request may carry (the database takes 200). */
 export const MAX_CARD_EVENTS = 200;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
+
+/** The logged searches that got a click, once each. */
+export function clickedSearches(events: CardEvent[]): string[] {
+  return [...new Set(events.flatMap((event) => (event.search ? [event.search] : [])))];
+}
 
 export function isCardSource(value: unknown): value is CardSource {
   return typeof value === "string" && (CARD_SOURCES as readonly string[]).includes(value);
@@ -36,11 +51,13 @@ export function parseCardEvents(body: unknown): CardEvent[] | null {
   for (const item of list) {
     if (events.length >= MAX_CARD_EVENTS) break;
     if (!item || typeof item !== "object") continue;
-    const { agency, source, kind } = item as Record<string, unknown>;
+    const { agency, source, kind, search } = item as Record<string, unknown>;
     if (typeof agency !== "string" || !UUID.test(agency)) continue;
     if (!isCardSource(source)) continue;
     if (kind !== "view" && kind !== "click") continue;
-    events.push({ agency: agency.toLowerCase(), source, kind });
+    const event: CardEvent = { agency: agency.toLowerCase(), source, kind };
+    if (source === "search" && kind === "click" && isUuid(search)) event.search = search.toLowerCase();
+    events.push(event);
   }
   return events;
 }
