@@ -926,6 +926,10 @@ export type Database = {
         Returns: string
       }
       admin_check: { Args: never; Returns: string }
+      agencies_to_embed: {
+        Args: { max_rows?: number }
+        Returns: { agency_id: string; source: string; source_hash: string }[]
+      }
       admin_create_api_key: {
         Args: { key_name: string; new_key_hash: string; new_key_prefix: string }
         Returns: Json
@@ -1123,6 +1127,7 @@ export type Database = {
       my_account: { Args: never; Returns: Json }
       my_listing: { Args: { target_agency: string }; Returns: Json }
       record_card_events: { Args: { events: Json }; Returns: number }
+      save_agency_embeddings: { Args: { rows: Json }; Returns: number }
       search_agencies: {
         Args: {
           city_slug?: string

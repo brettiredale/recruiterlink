@@ -66,3 +66,19 @@ export function getStripeSecretKey(): string {
 export function getStripeWebhookSecret(): string {
   return required("STRIPE_WEBHOOK_SECRET", process.env.STRIPE_WEBHOOK_SECRET);
 }
+
+/**
+ * OpenAI key, for search by meaning (text-embedding-3-small). Server only;
+ * null when not set, and search then works on words alone.
+ */
+export function getOpenAIKey(): string | null {
+  return process.env.OPENAI_API_KEY || null;
+}
+
+/**
+ * Secret that Vercel Cron sends as "Authorization: Bearer <secret>". When it
+ * is set, the site's scheduled jobs refuse calls without it.
+ */
+export function getCronSecret(): string | null {
+  return process.env.CRON_SECRET || null;
+}
