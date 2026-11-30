@@ -8,6 +8,10 @@
  * 3. If what is left names a specialism ("IT", "legal", "executive search")
  *    the results are that specialism's agencies; otherwise it is searched
  *    as keywords.
+ * 4. When the rules find no specialism, a small AI model may read the
+ *    sentence (`SearchReader`, see search-reader.ts): "Berlin CFO
+ *    headhunter" becomes "CFO" in Berlin. Its answer is checked against the
+ *    real places and specialisms; when it fails, the rules' plan stands.
  */
 
 /** Longest search text looked at; anything beyond is cut off. */
@@ -364,9 +368,29 @@ export async function resolvePlace(
   return null;
 }
 
+/** What the AI reader took from a typed search (see search-reader.ts). */
+export type SearchReading = {
+  /** The text is (or looks like) an agency's name: search it as typed. */
+  isAgencyName: boolean;
+  /** The place the visitor wants agencies in, as a place name, or null. */
+  place: string | null;
+  /** A specialism slug, when the search asks for that whole field. */
+  specialism: string | null;
+  /** The job or industry words, in English ("" when there are none). */
+  keywords: string;
+};
+
+/** Reads a typed search with AI. Returns null when it cannot. */
+export type SearchReader = (query: string) => Promise<SearchReading | null>;
+
+/** Longest keywords kept from the AI reader. */
+const MAX_READER_KEYWORDS = 80;
+
 export type SearchPlan = {
   /** The tidied text the visitor typed. */
   query: string;
+  /** True when the AI reader changed what is searched. */
+  readByAi?: boolean;
   /** The place the search is limited to, when one was recognised. */
   place: ResolvedPlace | null;
   /**
@@ -380,8 +404,75 @@ export type SearchPlan = {
   keywords: string;
 };
 
-/** Works out what a typed search means. */
+/** Works out what a typed search means, with the AI reader when given one. */
 export async function planSearch(
+  raw: string | null | undefined,
+  specialisms: readonly KnownSpecialism[],
+  lookup: PlaceLookup,
+  reader?: SearchReader,
+): Promise<SearchPlan> {
+  const plan = await planByRules(raw, specialisms, lookup);
+  // The rules found a specialism, or nothing is left to read: they stand.
+  if (!reader || plan.specialismSlug || plan.keywords.length < 3) return plan;
+  const reading = await reader(plan.query).catch(() => null);
+  return reading ? applyReading(plan, reading, specialisms, lookup) : plan;
+}
+
+/**
+ * The rules' plan, changed by what the AI reader found. A place it names
+ * counts only when it exists, a specialism only when it is a real one, and
+ * a place typed after " in " always wins.
+ */
+export async function applyReading(
+  plan: SearchPlan,
+  reading: SearchReading,
+  specialisms: readonly KnownSpecialism[],
+  lookup: PlaceLookup,
+): Promise<SearchPlan> {
+  if (reading.isAgencyName) return plan;
+
+  let place = plan.place;
+  let suggestedPlace = plan.suggestedPlace;
+  const placeText = normaliseQuery(reading.place);
+  if (!place && placeText) {
+    const found = await resolvePlace(placeText, lookup);
+    if (found) {
+      place = found;
+      suggestedPlace = null;
+    }
+  }
+
+  const known = reading.specialism
+    ? specialisms.find((item) => item.slug === reading.specialism)
+    : undefined;
+  const keywords = known
+    ? ""
+    : stripFillerWords(normaliseQuery(reading.keywords).slice(0, MAX_READER_KEYWORDS)).trim();
+  if (!known && !keywords) {
+    // Only a place ("Berlin recruiters"): that place's agencies. Otherwise
+    // the AI found too little and the rules' plan stands.
+    return place === plan.place
+      ? plan
+      : { ...plan, place, suggestedPlace, specialismSlug: null, keywords: "", readByAi: true };
+  }
+
+  const changed =
+    place !== plan.place ||
+    Boolean(known) ||
+    keywords.toLowerCase() !== plan.keywords.toLowerCase();
+  if (!changed) return plan;
+  return {
+    ...plan,
+    place,
+    suggestedPlace,
+    specialismSlug: known?.slug ?? null,
+    keywords,
+    readByAi: true,
+  };
+}
+
+/** What the rules alone make of a typed search. */
+async function planByRules(
   raw: string | null | undefined,
   specialisms: readonly KnownSpecialism[],
   lookup: PlaceLookup,

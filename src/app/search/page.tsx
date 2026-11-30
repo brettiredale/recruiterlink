@@ -44,6 +44,7 @@ import {
   type ResolvedPlace,
   slugifyText,
 } from "@/lib/search-query";
+import { searchReader } from "@/lib/search-reader";
 import { pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 import { specialismHeading, specialismInPlaceHeading } from "@/lib/specialisms";
@@ -172,12 +173,18 @@ function placePath(place: ResolvedPlace): string {
     : countryPath(place.country.slug);
 }
 
-function resultsHref(query: string, scope: ResolvedPlace | null, page: number): string {
+function resultsHref(
+  query: string,
+  scope: ResolvedPlace | null,
+  page: number,
+  exact = false,
+): string {
   const params = new URLSearchParams({ q: query });
   if (scope) {
     params.set("country", scope.country.slug);
     if (scope.city) params.set("city", scope.city.slug);
   }
+  if (exact) params.set("exact", "1");
   if (page > 1) params.set("page", String(page));
   return `${searchPath}?${params.toString()}`;
 }
@@ -188,7 +195,14 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
   const page = Number.isFinite(pageNumber) ? Math.min(Math.max(pageNumber, 1), MAX_PAGE) : 1;
 
   const [specialisms, scope] = await Promise.all([getSpecialisms(), scopePlace(params)]);
-  const plan = await planSearch(first(params.q), specialisms, lookup);
+  // "exact=1": the visitor asked for their own words, without the AI reader.
+  const exact = first(params.exact) === "1";
+  const plan = await planSearch(
+    first(params.q),
+    specialisms,
+    lookup,
+    exact ? undefined : searchReader(specialisms),
+  );
   const query = plan.query;
 
   if (!query) {
@@ -328,10 +342,21 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
         <p className="mt-3 text-base text-muted">
           Searching in {placeName(scope)}.{" "}
           <Link
-            href={resultsHref(query, null, 1)}
+            href={resultsHref(query, null, 1, exact)}
             className="font-bold text-indigo underline underline-offset-4 hover:text-indigo-deep"
           >
             Search everywhere
+          </Link>
+        </p>
+      ) : null}
+      {plan.readByAi ? (
+        <p className="mt-3 text-base text-muted">
+          We picked out what you need from your words.{" "}
+          <Link
+            href={resultsHref(query, scope, 1, true)}
+            className="font-bold text-indigo underline underline-offset-4 hover:text-indigo-deep"
+          >
+            Search your exact words instead
           </Link>
         </p>
       ) : null}
@@ -385,7 +410,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
               >
                 {page > 1 ? (
                   <Link
-                    href={resultsHref(query, scope, page - 1)}
+                    href={resultsHref(query, scope, page - 1, exact)}
                     rel="prev"
                     className={buttonClasses("outline", "!rounded-btn !border-navy !text-[17px]")}
                   >
@@ -395,7 +420,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
                 <span className="px-2 font-mono text-[15px] font-bold">Page {page}</span>
                 {hasNext ? (
                   <Link
-                    href={resultsHref(query, scope, page + 1)}
+                    href={resultsHref(query, scope, page + 1, exact)}
                     rel="next"
                     className={buttonClasses("navy", "!text-[17px]")}
                   >

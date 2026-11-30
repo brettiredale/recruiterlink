@@ -9,6 +9,8 @@ import {
   splitPlace,
   stripFillerWords,
   type PlaceLookup,
+  type SearchReader,
+  type SearchReading,
 } from "../search-query.ts";
 
 const specialisms = [
@@ -205,4 +207,91 @@ test("an empty search", async () => {
     specialismSlug: null,
     keywords: "",
   });
+});
+
+// ---------------------------------------------------------------------------
+// The AI reader (stage 4): its answer is checked before it is used.
+
+const reading = (answer: Partial<SearchReading>): SearchReader => async () => ({
+  isAgencyName: false,
+  place: null,
+  specialism: null,
+  keywords: "",
+  ...answer,
+});
+const readPlan = (query: string, reader: SearchReader) =>
+  planSearch(query, specialisms, lookup, reader);
+
+test("the reader picks the job and the place out of a sentence", async () => {
+  const result = await readPlan(
+    "someone to hire a CFO for my startup, Madrid",
+    reading({ place: "Madrid", keywords: "CFO" }),
+  );
+  assert.equal(result.place?.city?.slug, "madrid");
+  assert.equal(result.keywords, "CFO");
+  assert.equal(result.specialismSlug, null);
+  assert.equal(result.suggestedPlace, null);
+  assert.equal(result.readByAi, true);
+});
+
+test("the reader can name a whole specialism", async () => {
+  const result = await readPlan("coders", reading({ specialism: "information-technology" }));
+  assert.equal(result.specialismSlug, "information-technology");
+  assert.equal(result.keywords, "");
+  assert.equal(result.readByAi, true);
+});
+
+test("a specialism the site does not have is ignored", async () => {
+  const result = await readPlan("welders", reading({ specialism: "welding", keywords: "welders" }));
+  assert.equal(result.specialismSlug, null);
+  assert.equal(result.keywords, "welders");
+  assert.equal(result.readByAi, undefined);
+});
+
+test("a place that does not exist is ignored", async () => {
+  const result = await readPlan(
+    "nannies atlantis",
+    reading({ place: "Atlantis", keywords: "nannies" }),
+  );
+  assert.equal(result.place, null);
+  assert.equal(result.keywords, "nannies");
+  assert.equal(result.readByAi, true);
+});
+
+test("agency names are searched as typed", async () => {
+  const result = await readPlan("tribe28", reading({ isAgencyName: true }));
+  assert.equal(result.keywords, "tribe28");
+  assert.equal(result.readByAi, undefined);
+});
+
+test("a place typed after ' in ' wins over the reader", async () => {
+  const result = await readPlan(
+    "night nurses in London",
+    reading({ place: "Madrid", keywords: "night nurses" }),
+  );
+  assert.equal(result.place?.city?.slug, "london");
+});
+
+test("a place alone gives that place's list", async () => {
+  const result = await readPlan("Madrid people finders", reading({ place: "Madrid" }));
+  assert.equal(result.place?.city?.slug, "madrid");
+  assert.equal(result.keywords, "");
+  assert.equal(result.readByAi, true);
+});
+
+test("the reader is skipped when the rules found a specialism, and on failure", async () => {
+  let asked = false;
+  const spy: SearchReader = async () => {
+    asked = true;
+    return null;
+  };
+  const rules = await readPlan("IT recruiters in Madrid", spy);
+  assert.equal(asked, false);
+  assert.equal(rules.specialismSlug, "information-technology");
+
+  const failed = await readPlan("hays recrutment", async () => {
+    throw new Error("timeout");
+  });
+  assert.equal(failed.keywords, "hays recrutment");
+  assert.equal(failed.readByAi, undefined);
 });

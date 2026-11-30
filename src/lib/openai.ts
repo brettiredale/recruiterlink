@@ -53,6 +53,65 @@ export async function embedTexts(
   return vectors;
 }
 
+/**
+ * OpenAI's most efficient model for small, high-volume tasks (reading a
+ * search). Check https://developers.openai.com/api/docs/deprecations when
+ * OpenAI retires it.
+ */
+export const READER_MODEL = "gpt-6-luna";
+
+/**
+ * Asks the reader model for JSON that matches `schema` (Structured
+ * Outputs), with no reasoning step so the answer comes fast. Throws
+ * OpenAIError when the key is missing, OpenAI refuses, or the answer is not
+ * JSON.
+ */
+export async function chatJson(options: {
+  system: string;
+  user: string;
+  schemaName: string;
+  schema: Record<string, unknown>;
+  maxTokens: number;
+  signal?: AbortSignal;
+}): Promise<unknown> {
+  const key = getOpenAIKey();
+  if (!key) throw new OpenAIError("OPENAI_API_KEY is not set.", 0);
+
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: READER_MODEL,
+      reasoning_effort: "none",
+      max_completion_tokens: options.maxTokens,
+      messages: [
+        { role: "system", content: options.system },
+        { role: "user", content: options.user },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: options.schemaName, strict: true, schema: options.schema },
+      },
+    }),
+    signal: options.signal,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new OpenAIError(`OpenAI chat failed (${res.status}): ${detail.slice(0, 300)}`, res.status);
+  }
+  const body = (await res.json()) as {
+    choices?: { message?: { content?: string | null; refusal?: string | null } }[];
+  };
+  const content = body.choices?.[0]?.message?.content;
+  if (!content) throw new OpenAIError("OpenAI returned no answer.", 502);
+  try {
+    return JSON.parse(content);
+  } catch {
+    throw new OpenAIError("OpenAI returned an answer that is not JSON.", 502);
+  }
+}
+
 /** The fingerprint as pgvector text, "[0.1,0.2,...]". */
 export function toVectorText(vector: number[]): string {
   return `[${vector.join(",")}]`;
