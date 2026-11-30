@@ -44,6 +44,7 @@ import {
   type ResolvedPlace,
   slugifyText,
 } from "@/lib/search-query";
+import { logSearch } from "@/lib/search-log";
 import { searchReader } from "@/lib/search-reader";
 import { pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
@@ -323,6 +324,20 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     }
   }
 
+  // The first page of each search goes in the weekly search report.
+  const searchId =
+    page === 1
+      ? await logSearch({
+          query,
+          place,
+          specialismSlug: specialism?.slug ?? null,
+          keywords: plan.keywords,
+          readByAi: plan.readByAi === true,
+          exact,
+          results: total ?? items.length,
+        })
+      : undefined;
+
   const firstShown = (page - 1) * AGENCIES_PER_PAGE + 1;
   const lastShown = firstShown + items.length - 1;
   const suggestion = !place ? plan.suggestedPlace : null;
@@ -402,7 +417,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
 
         {items.length > 0 ? (
           <>
-            <AgencyList agencies={items} minCardWidth={270} trackAs="search" />
+            <AgencyList agencies={items} minCardWidth={270} trackAs="search" searchId={searchId} />
             {page > 1 || hasNext ? (
               <nav
                 aria-label="Search result pages"

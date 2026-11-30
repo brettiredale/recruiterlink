@@ -203,6 +203,17 @@ nothing; every table has row level security.
   to the rules. Results then show "Search your exact words instead"
   (`exact=1` skips the reader). About $0.0001 per new search. When OpenAI
   retires the model (see its deprecations page), change `READER_MODEL`.
+- Search log (stage 5, 30 Nov 2026): `logSearch` (`src/lib/search-log.ts`)
+  writes the first page of each live /search to `private.search_log`
+  (query in lowercase, place, specialism, keywords, read by AI, exact,
+  result count) with `public.record_search`. Only production, never bots
+  or prefetches, no visitor details. A result click sends the search id
+  with the card event; `public.mark_searches_clicked` sets `clicked_at`.
+  `/api/cron/search-report` (Mondays 07:00 UTC) emails the top searches
+  with no results and with results but no click to
+  `NOTIFICATION_RECIPIENTS`, then purges rows older than 90 days.
+  `public.claim_search_report` lets it send at most once in 6 days, so a
+  manual call uses up that week's email.
 - To list premium first then by name: `order by is_premium desc, sort_name`.
 - Types: `src/lib/database.types.ts` (regenerate after any migration).
 - Data layer for pages, `src/lib/data` (import from `@/lib/data`); plain

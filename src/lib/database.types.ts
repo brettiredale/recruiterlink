@@ -1128,6 +1128,11 @@ export type Database = {
       my_account: { Args: never; Returns: Json }
       my_listing: { Args: { target_agency: string }; Returns: Json }
       record_card_events: { Args: { events: Json }; Returns: number }
+      record_search: { Args: { search: Json }; Returns: undefined }
+      mark_searches_clicked: { Args: { ids: string[] }; Returns: number }
+      claim_search_report: { Args: never; Returns: boolean }
+      search_log_report: { Args: { since: string }; Returns: Json }
+      purge_search_log: { Args: { keep_days?: number }; Returns: number }
       save_agency_embeddings: { Args: { rows: Json }; Returns: number }
       search_agencies: {
         Args: {

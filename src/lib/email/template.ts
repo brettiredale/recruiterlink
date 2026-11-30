@@ -23,6 +23,9 @@ const FONT = "Arial, Helvetica, sans-serif";
 
 export type EmailRow = { label: string; value: string; href?: string };
 
+/** A titled details table; `empty` is shown when it has no rows. */
+export type EmailSection = { title: string; rows: EmailRow[]; empty?: string };
+
 export type EmailContent = {
   /** Short summary shown next to the subject in the inbox list. */
   preheader: string;
@@ -33,6 +36,8 @@ export type EmailContent = {
   paragraphs?: string[];
   /** Label and value pairs, shown as a details table. */
   rows?: EmailRow[];
+  /** More titled tables after the rows, e.g. lists in a report. */
+  sections?: EmailSection[];
   /** A longer block of text the sender wrote, kept with its line breaks. */
   quote?: { label: string; text: string };
   /** A short code the reader types in, shown large. */
@@ -70,6 +75,7 @@ function rowHtml(row: EmailRow): string {
 export function renderEmail(content: EmailContent): { html: string; text: string } {
   const paragraphs = content.paragraphs ?? [];
   const rows = content.rows ?? [];
+  const sections = content.sections ?? [];
   const button = content.button && safeHref(content.button.href) ? content.button : undefined;
 
   const html = `<!doctype html>
@@ -108,6 +114,22 @@ ${rows.map(rowHtml).join("\n")}
 </tr>`
     : ""
 }
+${sections
+  .map(
+    (section) => `<tr>
+<td style="background-color:#FFFFFF;padding:24px 32px 8px;">
+<p style="margin:0 0 10px;font-family:${FONT};font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${MUTED};">${escapeHtml(section.title)}</p>
+${
+  section.rows.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${LINE};">
+${section.rows.map(rowHtml).join("\n")}
+</table>`
+    : `<p style="margin:0;font-family:${FONT};font-size:15px;line-height:22px;color:${MUTED};">${escapeHtml(section.empty ?? "None.")}</p>`
+}
+</td>
+</tr>`,
+  )
+  .join("\n")}
 ${
   content.quote
     ? `<tr>
@@ -177,6 +199,12 @@ ${escapeHtml(siteName)}, the global directory of recruitment agencies<br>
   for (const p of paragraphs) lines.push(p, "");
   for (const row of rows) lines.push(`${row.label}: ${row.value}`);
   if (rows.length) lines.push("");
+  for (const section of sections) {
+    lines.push(section.title.toUpperCase());
+    if (section.rows.length) for (const row of section.rows) lines.push(`${row.label}: ${row.value}`);
+    else lines.push(section.empty ?? "None.");
+    lines.push("");
+  }
   if (content.quote) lines.push(`${content.quote.label}:`, content.quote.text, "");
   if (content.code) lines.push(`${content.code.label}: ${content.code.value}`, "");
   if (button) lines.push(`${button.label}: ${button.href}`, "");

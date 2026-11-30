@@ -58,7 +58,16 @@ function listenForLeaving() {
 }
 
 /** Wrap a group of agency cards to count their views and clicks. Adds no box of its own. */
-export function TrackCards({ source, children }: { source: CardSource; children: React.ReactNode }) {
+export function TrackCards({
+  source,
+  search,
+  children,
+}: {
+  source: CardSource;
+  /** The logged search these results belong to; clicks mark it as clicked. */
+  search?: string;
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,7 +106,7 @@ export function TrackCards({ source, children }: { source: CardSource; children:
     const onPress = (event: MouseEvent) => {
       if (event.type === "auxclick" && event.button !== 1) return;
       const agency = idOf(event.target as Element);
-      if (agency) enqueue({ agency, source, kind: "click" }, true);
+      if (agency) enqueue({ agency, source, kind: "click", ...(search ? { search } : {}) }, true);
     };
     root.addEventListener("click", onPress);
     root.addEventListener("auxclick", onPress);
@@ -108,7 +117,7 @@ export function TrackCards({ source, children }: { source: CardSource; children:
       root.removeEventListener("click", onPress);
       root.removeEventListener("auxclick", onPress);
     };
-  }, [source]);
+  }, [source, search]);
 
   return (
     <div ref={ref} className="contents" data-card-source={source}>
