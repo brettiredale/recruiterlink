@@ -180,6 +180,17 @@ nothing; every table has row level security.
   `private.agency_search_names` (trigger on agencies). Typo fixes and word
   rarity come from `private.search_words`; rebuild it after a large import
   with `select private.refresh_search_words();` (about 17 s).
+- Search by meaning (stage 3, live 30 Nov 2026): `searchAgencies` embeds
+  the query with OpenAI `text-embedding-3-small` at 512 numbers
+  (`src/lib/openai.ts`, 1.5 s limit, words alone on failure) and passes it
+  as `query_embedding`. The 150 closest agencies within cosine distance
+  0.70 join the last tier, mixed with full-text by reciprocal rank fusion.
+  Agency fingerprints live in `private.agency_embeddings` (pgvector HNSW);
+  triggers mark them `stale` when name, texts, place or specialisms
+  change. `/api/cron/embed-agencies` refills them daily at 03:00 UTC
+  (`vercel.json`); a full rebuild of 26,643 costs about $0.30.
+  `CRON_SECRET` is not set yet, so the route is open (it does nothing when
+  all are current).
   The old `search_agencies` is no longer called.
 - To list premium first then by name: `order by is_premium desc, sort_name`.
 - Types: `src/lib/database.types.ts` (regenerate after any migration).
