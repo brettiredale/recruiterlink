@@ -1078,6 +1078,7 @@ export type Database = {
         Args: {
           city_slug?: string
           country_slug?: string
+          query_embedding?: string
           result_limit?: number
           result_offset?: number
           search_query: string
