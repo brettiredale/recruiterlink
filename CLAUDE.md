@@ -192,6 +192,17 @@ nothing; every table has row level security.
   `CRON_SECRET` is not set yet, so the route is open (it does nothing when
   all are current).
   The old `search_agencies` is no longer called.
+- Sentence reading (stage 4, 30 Nov 2026): when the rules in
+  `src/lib/search-query.ts` find no specialism, `planSearch` asks
+  `searchReader` (`src/lib/search-reader.ts`) to read the text with
+  OpenAI `gpt-6-luna` (`READER_MODEL` in `src/lib/openai.ts`, no
+  reasoning, Structured Outputs, 2.5 s limit, `"use cache"` for a week per
+  search). It returns agency-name yes/no, place, specialism slug and
+  English keywords; `applyReading` keeps only a place that resolves and a
+  real specialism, and a place after " in " always wins. Failures fall back
+  to the rules. Results then show "Search your exact words instead"
+  (`exact=1` skips the reader). About $0.0001 per new search. When OpenAI
+  retires the model (see its deprecations page), change `READER_MODEL`.
 - To list premium first then by name: `order by is_premium desc, sort_name`.
 - Types: `src/lib/database.types.ts` (regenerate after any migration).
 - Data layer for pages, `src/lib/data` (import from `@/lib/data`); plain
