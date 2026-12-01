@@ -149,7 +149,11 @@ Built from `legacy.recruitment_agencies` by the migrations of 12 Nov 2026.
 The public (anyone with the site's key) can read published data and write
 nothing; every table has row level security.
 
-- Public tables: `countries` (31; name, slug, iso2), `cities` (3,165; slug
+- Public tables: `countries` (242, every inhabited ISO country since
+  migration `20261201094858_all_countries`; only the 31 with published
+  agencies show on public pages: `listCountries` and `getCountryBySlug`
+  filter on `agency_count > 0`, so a country with none 404s; the new-listing
+  form and its save action use `getAllCountries`), `cities` (3,165; slug
   unique within its country, optional `photo_path`), `specialisms` (44 fixed
   sectors; name, slug, sort_order), `agencies` (25,640: 25,497 `published`,
   143 `hidden` duplicates that point at the kept one in `duplicate_of`),
@@ -219,7 +223,7 @@ nothing; every table has row level security.
 - Data layer for pages, `src/lib/data` (import from `@/lib/data`); plain
   async functions with no caching of their own, so call them inside
   `"use cache"` functions or components: `getDirectoryTotals`,
-  `listCountries`, `getCountryBySlug`, `listCitiesForCountry`,
+  `listCountries`, `getCountryBySlug`, `listAllCountries`, `listCitiesForCountry`,
   `listIndexableCities`, `getCityBySlugs`, `listSpecialisms`,
   `getSpecialismBySlug`, `listSpecialismsForCity`,
   `listSpecialismsForCountry`, `listAgenciesForCity`,
