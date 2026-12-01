@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { sendEmail } from "@/lib/email/send";
 import { hasSupabaseSecretKey } from "@/lib/env";
 import { announcePages } from "@/lib/indexnow";
-import { getCountries, getRegions } from "@/lib/directory";
+import { getAllCountries, getRegions } from "@/lib/directory";
 import { buildRegionChoices } from "@/lib/regions";
 import { revalidateDirectory } from "@/lib/revalidate";
 import {
@@ -467,7 +467,7 @@ export async function submitNewListing(_previous: NewListingState, formData: For
   const account = await getAccount();
   if (!account) redirect(signInPath);
 
-  const [countries, regions] = await Promise.all([getCountries(), getRegions()]);
+  const [countries, regions] = await Promise.all([getAllCountries(), getRegions()]);
   const result = validateNewListing(
     {
       name: formData.get("name"),

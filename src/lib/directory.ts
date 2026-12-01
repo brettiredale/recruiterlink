@@ -20,6 +20,7 @@ import {
   listAgencySitemapEntries,
   listCitiesForCountry,
   listCitySpecialismPairs,
+  listAllCountries,
   listCountries,
   listCountryCountsForSpecialism,
   listFeaturedAgencies,
@@ -67,6 +68,17 @@ export async function getCountries() {
   cacheLife("days");
   cacheTag(DIRECTORY_TAG, COUNTRIES_TAG);
   return listCountries();
+}
+
+/**
+ * Every country, including those with no agencies yet: only for the
+ * add-a-listing form and its check, never for public pages.
+ */
+export async function getAllCountries() {
+  "use cache";
+  cacheLife("days");
+  cacheTag(DIRECTORY_TAG, COUNTRIES_TAG);
+  return listAllCountries();
 }
 
 export async function getCountry(slug: string) {

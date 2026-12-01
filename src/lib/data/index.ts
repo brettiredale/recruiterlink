@@ -8,7 +8,8 @@
  */
 export * from "./types";
 export { agencyLogoUrl } from "./shared";
-export { listCountries, getCountryBySlug } from "./countries";
+export { listCountries, getCountryBySlug, listAllCountries } from "./countries";
+export type { CountryOption } from "./countries";
 export {
   listCitiesForCountry,
   listIndexableCities,

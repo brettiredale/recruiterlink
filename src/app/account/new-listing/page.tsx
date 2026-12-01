@@ -5,7 +5,7 @@ import { VerifiablePeopleNote } from "@/components";
 import { AccountShell, Panel } from "@/features/account/AccountShell";
 import { getAccount } from "@/features/account/data";
 import { NewListingForm } from "@/features/account/NewListingForm";
-import { getCountries, getRegions, getSpecialisms } from "@/lib/directory";
+import { getAllCountries, getRegions, getSpecialisms } from "@/lib/directory";
 import { buildRegionChoices } from "@/lib/regions";
 import { accountPath, signInPath } from "@/lib/routes";
 import { isGenericSpecialism } from "@/lib/specialisms";
@@ -20,7 +20,7 @@ async function NewListing() {
   if (account.is_personal_email || account.matches.length > 0) redirect(accountPath);
 
   const [countries, regions, allSpecialisms] = await Promise.all([
-    getCountries(),
+    getAllCountries(),
     getRegions(),
     getSpecialisms(),
   ]);

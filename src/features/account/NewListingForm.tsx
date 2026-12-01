@@ -126,13 +126,6 @@ export function NewListingForm({
         errors={errors}
         initial={{ country: text("country"), region: text("region"), city: text("city") }}
       />
-      <p className="-mt-3 text-[15px] text-muted">
-        Is your country not in the list?{" "}
-        <Link href="/contact" className="font-bold text-indigo underline underline-offset-4">
-          Tell us
-        </Link>{" "}
-        and we will add it.
-      </p>
 
       <Field
         id={fid("introduction")}
