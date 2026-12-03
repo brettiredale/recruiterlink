@@ -155,6 +155,8 @@ export const adminNewPostPath = "/admin/blog/new";
 export const adminConnectPath = "/admin/connect";
 /** Every listing with its card views and clicks. */
 export const adminListingsPath = "/admin/listings";
+/** Makes a one-time sign-in link the admin sends from their own mailbox. */
+export const adminSignInLinkPath = "/admin/sign-in-link";
 
 export function adminPostPath(id: string): string {
   return `/admin/blog/${id}`;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { signInStep, type SignInState } from "./actions";
 import { Field, Notice, SubmitButton, describedBy, inputClass } from "./ui";
@@ -56,6 +57,15 @@ function SignInSteps({
           <p className="text-[17px] text-muted">
             We have sent a sign-in code to <strong className="text-navy">{view.email}</strong>. It
             can take a minute to arrive. If you cannot see it, look in your junk folder.
+          </p>
+          <p className="mt-2 text-[15px] text-muted">
+            Company email on Microsoft 365 or Outlook sometimes holds new senders in quarantine, which is not the
+            junk folder. If no code arrives, ask your IT team to release it and to allow{" "}
+            <strong className="break-all text-navy">notifications@recruiterlink.com</strong>, or{" "}
+            <Link href="/contact" className="font-bold text-indigo underline underline-offset-4 hover:text-indigo-deep">
+              contact us
+            </Link>{" "}
+            and we will send you a sign-in link ourselves.
           </p>
         </div>
 
