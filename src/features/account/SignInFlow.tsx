@@ -61,7 +61,7 @@ function SignInSteps({
           <p className="mt-2 text-[15px] text-muted">
             Company email on Microsoft 365 or Outlook sometimes holds new senders in quarantine, which is not the
             junk folder. If no code arrives, ask your IT team to release it and to allow{" "}
-            <strong className="break-all text-navy">notifications@recruiterlink.com</strong>, or{" "}
+            <strong className="whitespace-nowrap text-navy">notifications@recruiterlink.com</strong>, or{" "}
             <Link href="/contact" className="font-bold text-indigo underline underline-offset-4 hover:text-indigo-deep">
               contact us
             </Link>{" "}
