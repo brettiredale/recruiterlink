@@ -149,6 +149,21 @@ Built from `legacy.recruitment_agencies` by the migrations of 12 Nov 2026.
 The public (anyone with the site's key) can read published data and write
 nothing; every table has row level security.
 
+- Site reader lock (9 Dec 2026, migration `20261209120000_require_site_reader`):
+  the publishable key alone reads nothing. PostgREST runs
+  `public.require_site_reader()` before every request and refuses anon and
+  authenticated calls without the header `x-recruiterlink-reader` (SHA-256
+  checked). Both server clients send it from `RECRUITERLINK_READER_SECRET`
+  (Vercel recruiterlink, all environments; `.env.local`). Lovelio's agency
+  database sync sends it too (Vercel `lovelio-website2`, Production). Storage,
+  Auth and the secret-key client are not affected. Rotate: change both Vercel
+  values and the hash in the function together. Off switch:
+  `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
+- Firewall rule "Linux desktop browsers cannot read agency pages" (9 Dec 2026):
+  deny on `/agencies/*` when the user agent contains `X11; Linux`. Added
+  for a scraper that runs real Linux Chrome through residential proxies and
+  passes the bot challenge. Googlebot, Bingbot, phones and ChromeOS are not hit.
+
 - Public tables: `countries` (242, every inhabited ISO country since
   migration `20261201094858_all_countries`; only the 31 with published
   agencies show on public pages: `listCountries` and `getCountryBySlug`
