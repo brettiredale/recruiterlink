@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { Database } from "@/lib/database.types";
-import { getSupabaseConfig } from "@/lib/env";
+import { getSiteReaderHeaders, getSupabaseConfig } from "@/lib/env";
 
 /**
  * Supabase client that acts as the signed-in person, using the session kept
@@ -19,6 +19,7 @@ export async function getSupabaseSessionClient() {
   const cookieStore = await cookies();
   const { url, publishableKey } = getSupabaseConfig();
   return createServerClient<Database>(url, publishableKey, {
+    global: { headers: getSiteReaderHeaders() },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {

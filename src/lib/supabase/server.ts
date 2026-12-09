@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { getSupabaseConfig } from "@/lib/env";
+import { getSiteReaderHeaders, getSupabaseConfig } from "@/lib/env";
 
 let client: SupabaseClient<Database> | undefined;
 
@@ -21,6 +21,7 @@ export function getSupabaseServerClient(): SupabaseClient<Database> {
         detectSessionInUrl: false,
       },
       global: {
+        headers: getSiteReaderHeaders(),
         // Every database answer is fetched fresh. Pages are cached one level
         // up, in "use cache" functions tagged with what they show, and the
         // refresh helpers clear those tags. Without this, the framework also

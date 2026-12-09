@@ -28,6 +28,18 @@ export function getSupabaseConfig() {
 }
 
 /**
+ * Site reader secret. The database answers the publishable key only when this
+ * travels with it as the `x-recruiterlink-reader` header (see
+ * `public.require_site_reader`), so the key that ships to every browser
+ * cannot download the directory on its own. Server only; never give it a
+ * NEXT_PUBLIC_ prefix.
+ */
+export function getSiteReaderHeaders(): Record<string, string> {
+  const secret = process.env.RECRUITERLINK_READER_SECRET;
+  return secret ? { "x-recruiterlink-reader": secret } : {};
+}
+
+/**
  * The Supabase secret key. Server only: it can do anything in the database,
  * so it is never sent to a browser and is used for just three jobs (creating
  * sign-in codes, storing logo files, and recording payments).
