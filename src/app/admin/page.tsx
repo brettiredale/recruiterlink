@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components";
 import { AdminLoading, AdminShell, adminDateTime } from "@/features/admin/AdminShell";
-import { getPendingSubmissions } from "@/features/account/data";
+import { getClaimRequests, getPendingSubmissions } from "@/features/account/data";
 import { requireAdmin } from "@/features/admin/guard";
 import { listAdminPosts, listApiKeys } from "@/features/blog/admin-data";
 import { getListingStats, listingStatsQuery } from "@/features/admin/listing-stats";
@@ -27,13 +27,15 @@ function Tile({ title, children, href, cta }: { title: string; children: React.R
 
 async function Overview() {
   const account = await requireAdmin();
-  const [posts, keys, submissions, stats] = await Promise.all([
+  const [posts, keys, submissions, claims, stats] = await Promise.all([
     listAdminPosts(),
     listApiKeys(),
     getPendingSubmissions(),
+    getClaimRequests(),
     getListingStats(listingStatsQuery({})).catch(() => null),
   ]);
   const waiting = submissions ?? [];
+  const claimCount = claims?.length ?? 0;
   const published = posts.filter((p) => p.status === "published").length;
   const drafts = posts.filter((p) => p.status === "draft");
   const liveKeys = keys.filter((k) => !k.revoked_at);
@@ -85,9 +87,9 @@ async function Overview() {
             </p>
           )}
         </Tile>
-        <Tile title="New listings" href={reviewPath} cta="Review new listings">
+        <Tile title="New listings and claims" href={reviewPath} cta="Review them">
           {waiting.length === 0 ? (
-            <p>Nothing is waiting. Listings that agencies send in appear here for you to publish or turn down.</p>
+            <p>No new listings are waiting. Listings that agencies send in appear here for you to publish or turn down.</p>
           ) : (
             <>
               <p>
@@ -103,6 +105,12 @@ async function Overview() {
               </ul>
             </>
           )}
+          {claims ? (
+            <p className="mt-3">
+              <strong className="text-navy">{claimCount}</strong>{" "}
+              {claimCount === 1 ? "person is" : "people are"} waiting to be linked to a listing.
+            </p>
+          ) : null}
         </Tile>
       </div>
     </AdminShell>

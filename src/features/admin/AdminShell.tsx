@@ -19,7 +19,7 @@ const SECTIONS: { id: AdminSection | "account"; label: string; href: string }[] 
   { id: "listings", label: "Listings", href: adminListingsPath },
   { id: "blog", label: "Blog", href: adminBlogPath },
   { id: "connect", label: "Connect Grokbot", href: adminConnectPath },
-  { id: "review", label: "Review new listings", href: reviewPath },
+  { id: "review", label: "Review", href: reviewPath },
   { id: "sign-in-link", label: "Sign-in links", href: adminSignInLinkPath },
   { id: "account", label: "Your account", href: accountPath },
 ];

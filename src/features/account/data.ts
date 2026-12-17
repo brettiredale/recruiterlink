@@ -146,3 +146,37 @@ export async function getPendingSubmissions(): Promise<PendingSubmission[] | nul
   }
   return data as unknown as PendingSubmission[];
 }
+
+/** Someone with a personal address who asked to be linked to a listing. */
+export type ClaimRequest = {
+  id: string;
+  created_at: string;
+  name: string;
+  email: string;
+  agency_name: string | null;
+  website: string | null;
+  /** They have confirmed this address by signing in, so they can be linked. */
+  signed_in: boolean;
+  /** Published listings on the same website first, then by the same name. */
+  matches: {
+    slug: string;
+    name: string;
+    website: string | null;
+    city: string | null;
+    country: string;
+    same_website: boolean;
+    /** Somebody already manages it. */
+    managed: boolean;
+  }[];
+};
+
+/** Claim requests waiting for a decision. Null unless the person runs the site. */
+export async function getClaimRequests(): Promise<ClaimRequest[] | null> {
+  const supabase = await getSupabaseSessionClient();
+  const { data, error } = await supabase.rpc("admin_list_claim_requests");
+  if (error) {
+    if (error.code !== "42501") console.error("admin_list_claim_requests failed:", error.code, error.message);
+    return null;
+  }
+  return data as unknown as ClaimRequest[];
+}

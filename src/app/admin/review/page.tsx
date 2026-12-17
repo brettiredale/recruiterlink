@@ -4,16 +4,18 @@ import { Suspense } from "react";
 import { buttonClasses, LogoImage } from "@/components";
 import { Panel } from "@/features/account/AccountShell";
 import { findSubmissionLogo, reviewSubmission } from "@/features/account/actions";
-import { getPendingSubmissions } from "@/features/account/data";
+import { getClaimRequests, getPendingSubmissions } from "@/features/account/data";
 import { LinkPersonForm } from "@/features/account/SmallForms";
 import { Notice, SubmitButton, inputClass } from "@/features/account/ui";
 import { AdminLoading, AdminShell } from "@/features/admin/AdminShell";
+import { ClaimRequests } from "@/features/admin/ClaimRequests";
+import { ReviewNotice } from "@/features/admin/ReviewNotice";
 import { requireAdmin } from "@/features/admin/guard";
 import { cityLabel } from "@/lib/regions";
 import { adminSignInPath } from "@/lib/routes";
 import { toParagraphs } from "@/lib/text";
 
-export const metadata: Metadata = { title: "Review new listings" };
+export const metadata: Metadata = { title: "Review listings and claims" };
 
 const NOTICES: Record<string, { tone: "success" | "error" | "info"; text: string }> = {
   published: { tone: "success", text: "Published. The agency has been emailed, and the listing is on the site." },
@@ -30,6 +32,16 @@ const NOTICES: Record<string, { tone: "success" | "error" | "info"; text: string
     tone: "info",
     text: "No usable logo was found on their website or on logo.dev. The agency can add one once the listing is published.",
   },
+  "claim-linked": { tone: "success", text: "Linked. The person can now manage the listing, and has been emailed." },
+  "claim-declined": { tone: "info", text: "Turned down. The person has been emailed with your reason." },
+  "claim-dismissed": { tone: "info", text: "Turned down. No email was sent." },
+  "claim-email-failed": { tone: "error", text: "Your decision is saved, but the email to the person did not go out. Please write to them yourself." },
+  "claim-not-found": { tone: "error", text: "That claim request is no longer waiting. It may already have been settled." },
+  "claim-not-signed-in": {
+    tone: "error",
+    text: "Nobody has signed in with that email address yet, so they cannot be linked. Ask them to sign in once first.",
+  },
+  "claim-no-listing": { tone: "error", text: "Choose one of the listings, or paste the address of a published one." },
   failed: { tone: "error", text: "That did not work. Please try again." },
 };
 
@@ -38,25 +50,31 @@ const LOGO_SOURCE = { website: "From their website", "logo.dev": "From logo.dev"
 async function Review({ searchParams }: { searchParams: PageProps<"/admin/review">["searchParams"] }) {
   const [account, params] = await Promise.all([requireAdmin(), searchParams]);
   // Null unless the database agrees this person runs the site.
-  const submissions = await getPendingSubmissions();
+  const [submissions, claims] = await Promise.all([getPendingSubmissions(), getClaimRequests()]);
   if (!submissions) redirect(adminSignInPath);
   const notice = typeof params.notice === "string" ? NOTICES[params.notice] : undefined;
 
   return (
     <AdminShell
       section="review"
-      title="Review new listings"
+      title="Review listings and claims"
       email={account.email}
-      intro="New listings sent in by agencies. Each sender has confirmed an email address on the same domain as the website shown, so you are checking that it is a real recruitment agency and that the wording is fit to publish."
+      intro="New listings sent in by agencies, then people who have asked to manage a listing that is already on the site."
     >
-      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+      {notice ? <ReviewNotice tone={notice.tone} text={notice.text} /> : null}
 
+      <section className="flex flex-col gap-6">
+      <div>
+        <h2 className="mb-2 font-heading text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-extrabold tracking-[-0.03em]">
+          New listings ({submissions.length})
+        </h2>
+        <p className="max-w-[720px] text-[17px] text-muted">
+          Each sender has confirmed an email address on the same domain as the website shown, so you are checking that
+          it is a real recruitment agency and that the wording is fit to publish.
+        </p>
+      </div>
       {submissions.length === 0 ? (
-        <Panel title="Nothing is waiting">
-          <p className="text-[17px] text-muted">
-            New listings appear here, and you get an email each time one arrives.
-          </p>
-        </Panel>
+        <p className="rounded-panel bg-pale p-5 text-[17px] text-muted sm:p-9">No new listings are waiting.</p>
       ) : (
         <ul className="flex flex-col gap-8">
           {submissions.map((submission) => (
@@ -64,9 +82,9 @@ async function Review({ searchParams }: { searchParams: PageProps<"/admin/review
               <div className="mb-6 flex flex-wrap items-center gap-5">
                 <LogoImage name={submission.name} file={submission.logo_path} size={96} />
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <h2 className="font-heading text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-extrabold tracking-[-0.03em] break-words">
+                  <h3 className="font-heading text-[clamp(1.5rem,2.6vw,2rem)] leading-tight font-extrabold tracking-[-0.03em] break-words">
                     {submission.name}
-                  </h2>
+                  </h3>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-muted">
                     <span>
                       {submission.logo_path
@@ -165,6 +183,13 @@ async function Review({ searchParams }: { searchParams: PageProps<"/admin/review
             </li>
           ))}
         </ul>
+      )}
+      </section>
+
+      {claims ? (
+        <ClaimRequests requests={claims} />
+      ) : (
+        <Notice tone="error">The claim requests could not be loaded. Please reload the page.</Notice>
       )}
 
       <Panel

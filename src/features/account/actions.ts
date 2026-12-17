@@ -22,9 +22,10 @@ import {
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseSessionClient } from "@/lib/supabase/session";
 import { NOTIFICATION_RECIPIENTS, sendRequestNotification } from "@/features/requests/notify";
-import { getAccount, getListing, getPendingSubmissions } from "./data";
+import { getAccount, getClaimRequests, getListing, getPendingSubmissions } from "./data";
 import {
   buildAccessRequestEmail,
+  buildClaimDecisionEmail,
   buildDecisionEmail,
   buildSignInEmail,
   buildSubmissionEmail,
@@ -674,13 +675,67 @@ const LINK_MESSAGES: Record<string, string> = {
   agency_not_found: "No published listing has that address. Copy the last part of the listing's web address, for example caroo-manchester.",
 };
 
+/** The last part of a listing's web address, from that part or the whole address. */
+function agencySlugFrom(value: FormDataEntryValue | null): string | null {
+  const slug = cleanLine(value).toLowerCase().replace(/^.*\/agencies\//, "").replace(/[/?#].*$/, "");
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? slug : null;
+}
+
+const CLAIM_NOTICES: Record<string, string> = {
+  request_not_found: "claim-not-found",
+  person_not_found: "claim-not-signed-in",
+  agency_not_found: "claim-no-listing",
+};
+
+/** Links the person behind a claim request to a listing, or turns them down. */
+export async function settleClaimRequest(formData: FormData): Promise<void> {
+  const requestId = parseUuid(formData.get("request_id"));
+  const approve = formData.get("decision") === "approve";
+  const note = cleanText(formData.get("note")).slice(0, 500);
+  if (!requestId) redirect(reviewPath);
+
+  // Null unless this person runs the site; the database checks again below.
+  const request = (await getClaimRequests())?.find((r) => r.id === requestId);
+  if (!request) redirect(`${reviewPath}?notice=claim-not-found`);
+
+  // An address typed in by hand wins over the listing picked from the list.
+  const typed = cleanLine(formData.get("other_slug"));
+  const slug = approve ? agencySlugFrom(typed || formData.get("slug")) : null;
+  if (approve && !slug) redirect(`${reviewPath}?notice=claim-no-listing`);
+
+  const supabase = await getSupabaseSessionClient();
+  const { error } = await supabase.rpc("admin_settle_claim_request", {
+    request_id: requestId,
+    ...(slug ? { agency_slug: slug } : {}),
+  });
+  if (error) {
+    const known = CLAIM_NOTICES[error.hint ?? ""];
+    if (!known) console.error("admin_settle_claim_request failed:", error.code, error.message);
+    redirect(`${reviewPath}?notice=${known ?? "failed"}`);
+  }
+  if (slug) revalidateDirectory({ agencies: [slug] });
+
+  // Turned down without a reason: say nothing, so spam gets no answer.
+  let emailed = true;
+  if (approve || note) {
+    const message = buildClaimDecisionEmail({
+      agencyName: request.matches.find((m) => m.slug === slug)?.name ?? request.agency_name ?? "your agency",
+      approved: approve,
+      accountUrl: `${await linkOrigin()}${accountPath}`,
+      note: approve ? null : note,
+    });
+    emailed = await sendEmail({ to: [request.email], replyTo: NOTIFICATION_RECIPIENTS[0], ...message });
+  }
+  if (!emailed) redirect(`${reviewPath}?notice=claim-email-failed`);
+  redirect(`${reviewPath}?notice=${approve ? "claim-linked" : note ? "claim-declined" : "claim-dismissed"}`);
+}
+
 /** Links a person to a listing by hand (for people with a personal email address). */
 export async function linkPerson(_previous: LinkPersonState, formData: FormData): Promise<LinkPersonState> {
   const email = parseEmail(formData.get("email"));
-  // Accept a pasted web address as well as the bare last part of it.
-  const slug = cleanLine(formData.get("slug")).toLowerCase().replace(/^.*\/agencies\//, "").replace(/[/?#].*$/, "");
+  const slug = agencySlugFrom(formData.get("slug"));
   const values = { email: cleanLine(formData.get("email")), slug: cleanLine(formData.get("slug")) };
-  if (!email || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+  if (!email || !slug) {
     return { status: "error", message: "Enter the person's email address and the listing's address.", values };
   }
   try {

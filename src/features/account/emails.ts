@@ -106,3 +106,37 @@ export function buildDecisionEmail(input: {
   });
   return { subject: "About your RecruiterLink listing", text, html };
 }
+
+/** Tells someone with a personal address how their claim request was settled. */
+export function buildClaimDecisionEmail(input: {
+  agencyName: string;
+  approved: boolean;
+  accountUrl: string;
+  note?: string | null;
+}): Built {
+  if (input.approved) {
+    const { html, text } = renderEmail({
+      preheader: `You can now manage ${input.agencyName} on RecruiterLink.`,
+      eyebrow: "Listing linked",
+      heading: `You can now manage ${input.agencyName}`,
+      paragraphs: [
+        "We have checked your request and linked the listing to your account. Sign in with this email address to change its wording, specialisms and logo.",
+      ],
+      button: { label: "Open your account", href: input.accountUrl },
+      footnote: "You are receiving this because you asked to manage this listing on recruiterlink.com.",
+    });
+    return { subject: `You can now manage ${input.agencyName} on RecruiterLink`.slice(0, 180), text, html };
+  }
+  const { html, text } = renderEmail({
+    preheader: `We could not link you to the listing for ${input.agencyName}.`,
+    eyebrow: "Listing not linked",
+    heading: "We could not link your listing",
+    paragraphs: [
+      `Thank you for your request to manage ${input.agencyName}. We could not link the listing to your account.`,
+      "You can sign in with an email address at the agency's own website to claim it, or reply to this email.",
+    ],
+    quote: input.note ? { label: "Reason", text: input.note } : undefined,
+    footnote: "You are receiving this because you asked to manage this listing on recruiterlink.com.",
+  });
+  return { subject: "About your RecruiterLink listing", text, html };
+}

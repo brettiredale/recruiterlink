@@ -572,7 +572,9 @@ export type Database = {
         Row: {
           agency_name: string | null
           created_at: string
+          decision: string | null
           email: string
+          handled_at: string | null
           id: string
           kind: string
           message: string | null
@@ -583,7 +585,9 @@ export type Database = {
         Insert: {
           agency_name?: string | null
           created_at?: string
+          decision?: string | null
           email: string
+          handled_at?: string | null
           id?: string
           kind: string
           message?: string | null
@@ -594,7 +598,9 @@ export type Database = {
         Update: {
           agency_name?: string | null
           created_at?: string
+          decision?: string | null
           email?: string
+          handled_at?: string | null
           id?: string
           kind?: string
           message?: string | null
@@ -942,6 +948,7 @@ export type Database = {
       }
       admin_list_api_keys: { Args: never; Returns: Json }
       admin_list_blog_posts: { Args: never; Returns: Json }
+      admin_list_claim_requests: { Args: never; Returns: Json }
       admin_list_submissions: { Args: never; Returns: Json }
       admin_reject_submission: {
         Args: { note: string; submission_id: string }
@@ -964,6 +971,10 @@ export type Database = {
           target: string
         }
         Returns: Json
+      }
+      admin_settle_claim_request: {
+        Args: { agency_slug?: string; request_id: string }
+        Returns: undefined
       }
       agency_owner_emails: {
         Args: { target_agency: string }
