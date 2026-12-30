@@ -1,3 +1,4 @@
+import { isCountryIndexable } from "@/lib/indexability";
 import type { Metadata } from "next";
 import { cityLabel } from "@/lib/regions";
 import { notFound } from "next/navigation";
@@ -70,6 +71,7 @@ export async function generateMetadata({
         ? `Browse ${agencyCountLabel(country.agencyCount).replace("agenc", "recruitment agenc")} in ${country.name}, across ${country.cityCount.toLocaleString("en")} towns and cities. Find agencies by city and by specialism.`
         : `Browse ${agencyCountLabel(country.agencyCount).replace("agenc", "recruitment agenc")} in ${country.name}. Find agencies by city and by specialism.`,
     path: countryPath(country.slug),
+    indexable: isCountryIndexable(country.agencyCount),
   });
 }
 

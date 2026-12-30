@@ -47,15 +47,31 @@ export default async function AboutPage() {
             The directory lists {totals.agencyCount.toLocaleString("en")} recruitment
             agencies in {totals.countryCount} countries and{" "}
             {totals.cityCount.toLocaleString("en")} towns and cities, across{" "}
-            {totals.specialismCount} specialisms. Each agency has its own page with a
-            description, its location, the sectors it recruits for and a link to its
-            website.
+            {totals.specialismCount} specialisms. Profiles show the agency’s location, description, sectors
+            and website where available.
           </p>
           <p>
             It is for two kinds of visitor. If you are hiring, it helps you find
             agencies that recruit for the roles you need, in the place you need them. If
             you are looking for work, it helps you find the recruiters who place people
             in your field.
+          </p>
+        </section>
+
+        <section aria-labelledby="sources-heading" className="flex flex-col gap-4 text-[17px] text-muted">
+          <h2 id="sources-heading" className="font-heading text-3xl font-extrabold text-navy">
+            Where the listings come from
+          </h2>
+          <p>
+            We combine profiles from our earlier directory with new listings and
+            updates from agencies. We also use automated tools to summarise agency
+            websites and group listings by sector. An agency can appear in several
+            sectors, so their counts overlap.
+          </p>
+          <p>
+            Premium is a paid placement. We do not rate agencies. Check services
+            and vacancies with the agency directly. If you spot an error,{" "}
+            <Link href="/contact" className={linkClass}>send us the profile link and correction</Link>.
           </p>
         </section>
 

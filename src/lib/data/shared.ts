@@ -1,3 +1,4 @@
+import { isUnclaimedImport } from "../indexability";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/env";
 import type { AgencyDetail, AgencyPlan, AgencySummary } from "./types";
@@ -38,7 +39,7 @@ export function unwrapOne<T>(
 
 /** Columns and related rows every agency card needs. */
 export const AGENCY_SUMMARY_COLUMNS = `
-  id, name, slug, introduction, logo_path, plan, is_claimed,
+  id, name, slug, legacy_slug, introduction, logo_path, plan, is_claimed,
   city:cities(name, slug, region:regions(code)),
   country:countries!inner(name, slug),
   agency_specialisms(specialism:specialisms(name, slug, sort_order))
@@ -56,6 +57,7 @@ export type AgencySummaryRow = {
   id: string;
   name: string;
   slug: string;
+  legacy_slug: string | null;
   introduction: string | null;
   logo_path: string | null;
   plan: string;
@@ -82,7 +84,7 @@ export function toAgencySummary(row: AgencySummaryRow): AgencySummary {
     id: row.id,
     name: row.name,
     slug: row.slug,
-    introduction: row.introduction,
+    introduction: isUnclaimedImport(row) ? null : row.introduction,
     logoPath: row.logo_path,
     plan: (row.plan === "premium" ? "premium" : "free") satisfies AgencyPlan,
     isClaimed: row.is_claimed,
@@ -100,6 +102,7 @@ export function toAgencySummary(row: AgencySummaryRow): AgencySummary {
 export function toAgencyDetail(row: AgencyDetailRow): AgencyDetail {
   return {
     ...toAgencySummary(row),
+    unclaimedImport: isUnclaimedImport(row),
     description: row.description,
     website: row.website,
     domain: row.domain,

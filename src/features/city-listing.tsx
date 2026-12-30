@@ -52,6 +52,7 @@ import { agencyListJsonLd, notFoundMetadata, pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 import {
   genericLast,
+  sentenceList,
   specialismAgenciesPhrase,
   specialismInPlaceHeading,
   specialismLabel,
@@ -185,6 +186,20 @@ export function CityListingPage({ listing }: { listing: CityListing }) {
   const heading = listingHeading(listing);
   const cityHref = cityPath(country.slug, city.slug);
   const ordered = genericLast(specialisms);
+  const isUsefulFilter = (item: { slug: string; agencyCount: number }) =>
+    isCitySpecialismIndexable({
+      cityAgencyCount: city.agencyCount,
+      pairAgencyCount: item.agencyCount,
+      specialismSlug: item.slug,
+    });
+  const examples = withoutGeneric(specialisms)
+    .slice(0, 3)
+    .map((item) => `${specialismLabel(item)} (${agencyCountLabel(item.agencyCount)})`);
+  const intro = specialism
+    ? `Of the ${agencyCountLabel(city.agencyCount)} in our ${cityLabel(city)} directory, ${specialism.agencyCount.toLocaleString("en")} ${specialism.agencyCount === 1 ? "is" : "are"} listed for ${specialismLabel(specialism)}.`
+    : examples.length
+      ? `In ${cityLabel(city)}, our listings cover ${sentenceList(examples)}${withoutGeneric(specialisms).length > examples.length ? " and more" : ""}. An agency can cover several sectors.`
+      : `Explore ${agencyCountLabel(city.agencyCount)} listed in ${cityLabel(city)} and visit their websites to check current vacancies.`;
   const chips = withoutGeneric(specialisms).slice(0, FILTER_CHIPS);
   // Keep the chosen specialism visible in the filter even when it is small.
   if (specialism && !chips.some((item) => item.id === specialism.id)) {
@@ -237,13 +252,7 @@ export function CityListingPage({ listing }: { listing: CityListing }) {
               ? `${agencyCountLabel(specialism.agencyCount)} · ${city.name === country.name ? country.name : `${cityLabel(city)}, ${country.name}`}`
               : `${agencyCountLabel(city.agencyCount)} · ${country.name}`
           }
-          intro={
-            specialism
-              ? `Every agency we list in ${cityLabel(city)} that gives ${specialismLabel(specialism)} as a specialism, whether you are hiring or looking for your next job.`
-              : city.agencyCount === 1
-                ? `The recruitment agency we list in ${cityLabel(city)}, whether you are hiring or looking for your next job.`
-                : `Every recruitment agency we list in ${cityLabel(city)}, whether you are hiring or looking for your next job.`
-          }
+          intro={intro}
           photo={
             city.photoPath
               ? {
@@ -287,6 +296,7 @@ export function CityListingPage({ listing }: { listing: CityListing }) {
                       name={item.name}
                       count={item.agencyCount}
                       href={citySpecialismPath(country.slug, city.slug, item.slug)}
+                      indexable={isUsefulFilter(item)}
                       active={specialism?.id === item.id}
                     />
                   </li>
@@ -360,6 +370,7 @@ export function CityListingPage({ listing }: { listing: CityListing }) {
                     label={specialismInPlaceHeading(item, cityLabel(city))}
                     count={item.agencyCount}
                     href={citySpecialismPath(country.slug, city.slug, item.slug)}
+                    indexable={isUsefulFilter(item)}
                     className={specialism?.id === item.id ? "!font-extrabold" : undefined}
                   />
                 ))}

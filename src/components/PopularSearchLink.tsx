@@ -7,6 +7,7 @@ export type PopularSearchLinkProps = {
   /** A smaller second line under the label (e.g. the full search phrase). */
   detail?: string;
   href: string;
+  indexable?: boolean;
   /** Shows a number on the right instead of the arrow (city page lists). */
   count?: number;
   /** "light" on white backgrounds, "panel" on a lavender panel. */
@@ -19,6 +20,7 @@ export function PopularSearchLink({
   label,
   detail,
   href,
+  indexable = true,
   count,
   tone = "light",
   className,
@@ -26,6 +28,8 @@ export function PopularSearchLink({
   return (
     <Link
       href={href}
+      prefetch={indexable ? undefined : false}
+      rel={indexable ? undefined : "nofollow"}
       className={cx(
         "group flex min-h-[52px] min-w-0 items-center justify-between gap-3 border-b py-3 text-[17px] font-semibold text-navy transition-colors hover:text-indigo-deep",
         tone === "light" ? "border-line-mid" : "border-line-strong",

@@ -30,3 +30,6 @@ export function agencyTag(agencySlug: string): string {
 
 /** On every blog page and list (the blog, the home page's latest articles, sitemaps). */
 export const BLOG_TAG = "blog";
+
+/** Agency edits can change sitemap eligibility as well as lastmod. */
+export const AGENCY_SITEMAP_TAG = "agency-sitemap";

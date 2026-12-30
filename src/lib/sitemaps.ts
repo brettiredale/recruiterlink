@@ -11,7 +11,6 @@ import {
   getIndexableCities,
   getIndexableCitySpecialismPairs,
   getSpecialisms,
-  getTotals,
 } from "./directory";
 import {
   agencyPath,
@@ -25,11 +24,14 @@ import {
   specialismPath,
   specialismsPath,
 } from "./routes";
+import { isCountryIndexable } from "./indexability";
 import { absoluteUrl } from "./site";
 import { isGenericSpecialism } from "./specialisms";
 
 /** Addresses per file. The limit search engines accept is 50,000. */
 export const SITEMAP_CHUNK = 10_000;
+// Keep the three existing agency sitemap URLs serving real results.
+const AGENCY_CHUNK = 2_000;
 
 export type SitemapUrl = { path: string; lastModified?: string };
 
@@ -59,15 +61,15 @@ export function sitemapIndexXml(names: string[]): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</sitemapindex>\n`;
 }
 
-function chunkNames(prefix: string, count: number): string[] {
-  const chunks = Math.max(Math.ceil(count / SITEMAP_CHUNK), 1);
+function chunkNames(prefix: string, count: number, size = SITEMAP_CHUNK): string[] {
+  const chunks = Math.max(Math.ceil(count / size), 1);
   return Array.from({ length: chunks }, (_, index) => `${prefix}-${index + 1}`);
 }
 
 /** Names of every sitemap file, in the order the index lists them. */
 export async function sitemapNames(): Promise<string[]> {
-  const [totals, pairs, posts] = await Promise.all([
-    getTotals(),
+  const [agencies, pairs, posts] = await Promise.all([
+    getAgencySitemapEntries(),
     getIndexableCitySpecialismPairs(),
     getBlogSitemapEntries(),
   ]);
@@ -79,7 +81,7 @@ export async function sitemapNames(): Promise<string[]> {
     "specialisms",
     "cities",
     ...chunkNames("city-specialisms", pairs.length),
-    ...chunkNames("agencies", totals.agencyCount),
+    ...chunkNames("agencies", agencies.length, AGENCY_CHUNK),
   ];
 }
 
@@ -102,7 +104,7 @@ export async function sitemapUrls(name: string): Promise<SitemapUrl[] | null> {
   if (name === "countries") {
     const countries = await getCountries();
     return countries
-      .filter((country) => country.agencyCount > 0)
+      .filter((country) => isCountryIndexable(country.agencyCount))
       .map((country) => ({ path: countryPath(country.slug) }));
   }
   if (name === "specialisms") {
@@ -119,9 +121,9 @@ export async function sitemapUrls(name: string): Promise<SitemapUrl[] | null> {
   const match = /^(city-specialisms|agencies)-([1-9][0-9]{0,3})$/.exec(name);
   if (!match) return null;
   const chunk = Number(match[2]);
-  const from = (chunk - 1) * SITEMAP_CHUNK;
 
   if (match[1] === "city-specialisms") {
+    const from = (chunk - 1) * SITEMAP_CHUNK;
     const pairs = await getIndexableCitySpecialismPairs();
     if (chunk > Math.max(Math.ceil(pairs.length / SITEMAP_CHUNK), 1)) return null;
     return pairs.slice(from, from + SITEMAP_CHUNK).map((pair) => ({
@@ -129,10 +131,10 @@ export async function sitemapUrls(name: string): Promise<SitemapUrl[] | null> {
     }));
   }
 
-  const totals = await getTotals();
-  if (chunk > Math.max(Math.ceil(totals.agencyCount / SITEMAP_CHUNK), 1)) return null;
-  const agencies = await getAgencySitemapEntries(from, from + SITEMAP_CHUNK - 1);
-  return agencies.map((agency) => ({
+  const agencies = await getAgencySitemapEntries();
+  const from = (chunk - 1) * AGENCY_CHUNK;
+  if (chunk > Math.max(Math.ceil(agencies.length / AGENCY_CHUNK), 1)) return null;
+  return agencies.slice(from, from + AGENCY_CHUNK).map((agency) => ({
     path: agencyPath(agency.slug),
     lastModified: agency.updatedAt.slice(0, 10),
   }));

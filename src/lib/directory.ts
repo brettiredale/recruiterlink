@@ -44,6 +44,7 @@ import {
   type SpecialismWithCount,
 } from "@/lib/data";
 import {
+  AGENCY_SITEMAP_TAG,
   COUNTRIES_TAG,
   DIRECTORY_TAG,
   SPECIALISMS_TAG,
@@ -52,7 +53,7 @@ import {
   countryTag,
 } from "./cache-tags";
 import { EMPTY_PREMIUM_CONTENT, getPremiumContent } from "./data/premium";
-import { MIN_AGENCIES_TO_INDEX } from "./indexability";
+import { isCitySpecialismIndexable, MIN_AGENCIES_TO_INDEX } from "./indexability";
 import { AGENCIES_PER_PAGE } from "./routes";
 import { GENERIC_SPECIALISM_SLUGS } from "./specialisms";
 
@@ -238,7 +239,11 @@ export async function getPopularSearches(
   const out: PopularSearch[] = [];
   for (const pair of pairs) {
     const city = byId.get(pair.cityId);
-    if (!city) continue;
+    if (!city || !isCitySpecialismIndexable({
+      cityAgencyCount: city.agencyCount,
+      pairAgencyCount: pair.agencyCount,
+      specialismSlug: pair.specialism.slug,
+    })) continue;
     const count = used.get(city.id) ?? 0;
     if (count >= perCity) continue;
     used.set(city.id, count + 1);
@@ -379,10 +384,13 @@ export async function getIndexableCitySpecialismPairs(): Promise<
     listCitySpecialismPairs(MIN_AGENCIES_TO_INDEX),
   ]);
   const cityById = new Map(cities.map((city) => [city.id, city]));
-  const generic = new Set(GENERIC_SPECIALISM_SLUGS);
   return pairs.flatMap((pair) => {
     const city = cityById.get(pair.cityId);
-    if (!city || generic.has(pair.specialism.slug)) return [];
+    if (!city || !isCitySpecialismIndexable({
+      cityAgencyCount: city.agencyCount,
+      pairAgencyCount: pair.agencyCount,
+      specialismSlug: pair.specialism.slug,
+    })) return [];
     return [
       {
         countrySlug: city.country.slug,
@@ -393,11 +401,11 @@ export async function getIndexableCitySpecialismPairs(): Promise<
   });
 }
 
-export async function getAgencySitemapEntries(from: number, to: number) {
+export async function getAgencySitemapEntries() {
   "use cache";
   cacheLife("days");
-  cacheTag(DIRECTORY_TAG, COUNTRIES_TAG);
-  return listAgencySitemapEntries(from, to);
+  cacheTag(DIRECTORY_TAG, COUNTRIES_TAG, AGENCY_SITEMAP_TAG);
+  return listAgencySitemapEntries();
 }
 
 export type { SpecialismWithCount };

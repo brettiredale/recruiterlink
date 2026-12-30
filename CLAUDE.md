@@ -272,8 +272,8 @@ The public pages, built 12 Nov 2026. Addresses are built only in
   waits for the whole page (so 404s and redirects carry the right status).
   Paging uses `/page/<n>` rather than `?page=` for that reason. Only two
   things run per visit: `/search`, and the home page's directory section,
-  which reads Vercel's `x-vercel-ip-country` header (worldwide version for
-  crawlers, unknown countries and countries with fewer than 13 agencies).
+  which reads Vercel's `x-vercel-ip-country` header (worldwide fallback for
+  unknown countries and countries with fewer than 13 agencies for everyone).
 - Caching: pages read data only through the cached readers in
   `src/lib/directory.ts` (lifetime one day), tagged as in
   `src/lib/cache-tags.ts`. After data changes call
@@ -281,9 +281,14 @@ The public pages, built 12 Nov 2026. Addresses are built only in
   refreshing pages (agencies, cities, countries, or everything). The daily
   update connector is not built; it should call this helper.
 - Indexability (`src/lib/indexability.ts`, under the `SITE_INDEXABLE`
-  switch): cities need 3 agencies; city + specialism pages need an
-  indexable city, 3 agencies for the pair and a non-generic specialism;
-  pages 2 and up, `/search`, `/legal` and the generic specialisms' pages
+  switch): countries and cities need 3 agencies. City + specialism pages
+  need at least 3 agencies, fewer than the city and a non-generic sector.
+  Agency pages need a city, a web address and 80 visible characters of
+  description. Agency sitemaps prioritise these complete listings from the
+  new site and those claimed by agencies. Other complete imports are still
+  indexable through directory links. For unclaimed imports we omit the old
+  tag-generated introductions on the public site.
+  List pages 2 and up, `/search`, `/legal` and the generic specialisms' pages
   are noindex, follow, each with its own canonical. Sitemaps list only
   indexable pages; robots.txt names the sitemap only when the switch is on.
 - Generic specialisms: `GENERIC_SPECIALISM_SLUGS` in

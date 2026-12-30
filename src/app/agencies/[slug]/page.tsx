@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isAgencyIndexable, isCitySpecialismIndexable } from "@/lib/indexability";
 import { cityLabel } from "@/lib/regions";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -16,6 +17,8 @@ import { ArrowRightIcon, PinIcon } from "@/components/icons";
 import {
   getAgency,
   getAgencyPremiumContent,
+  getCity,
+  getCitySpecialisms,
   getFeaturedAgencies,
   getLegacyAgencySlug,
   getRelatedAgencies,
@@ -73,6 +76,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         specialisms.length > 0 ? `, listed for ${specialisms.join(", ")}` : ""
       }. See its profile and website on RecruiterLink.`,
     path: agencyPath(agency.slug),
+    indexable: isAgencyIndexable(agency),
   });
 }
 
@@ -95,15 +99,30 @@ export default async function AgencyPage({ params }: Props) {
   const introduction = toParagraphs(agency.introduction);
   const description = toParagraphs(agency.description);
   const hasText = introduction.length + description.length > 0;
-  const premiumContent = premium ? await getAgencyPremiumContent(agency) : null;
-  const related =
-    city && agency.cityId !== null
-      ? await getRelatedAgencies(
-          { id: agency.id, sortName: agency.sortName, cityId: agency.cityId },
-          { slug: city.slug, countrySlug: country.slug },
+  const location = city && agency.cityId !== null
+    ? { id: agency.cityId, slug: city.slug, countrySlug: country.slug }
+    : null;
+  const [premiumContent, related, cityStats, localSectors] = await Promise.all([
+    premium ? getAgencyPremiumContent(agency) : null,
+    location
+      ? getRelatedAgencies(
+          { id: agency.id, sortName: agency.sortName, cityId: location.id },
+          location,
           RELATED,
         )
-      : [];
+      : [],
+    location ? getCity(country.slug, location.slug) : null,
+    location ? getCitySpecialisms(location) : [],
+  ]);
+  const alternatives = new Map(
+    localSectors
+      .filter((item) => isCitySpecialismIndexable({
+        cityAgencyCount: cityStats?.agencyCount ?? 0,
+        pairAgencyCount: item.agencyCount,
+        specialismSlug: item.slug,
+      }))
+      .map((item) => [item.slug, item.agencyCount - 1]),
+  );
   const summary =
     summarise(agency.introduction ?? agency.description, 300) ||
     `${agency.name} is a recruitment agency in ${place}.`;
@@ -171,7 +190,7 @@ export default async function AgencyPage({ params }: Props) {
                     <li key={item.slug} className="max-w-full">
                       <Link
                         href={
-                          city
+                          city && alternatives.has(item.slug)
                             ? citySpecialismPath(country.slug, city.slug, item.slug)
                             : specialismPath(item.slug)
                         }
@@ -224,6 +243,32 @@ export default async function AgencyPage({ params }: Props) {
                   {agency.name} is a recruitment agency in {place}. We do not
                   have a description for this agency yet.
                 </p>
+              ) : null}
+              {agency.unclaimedImport ? (
+                <p className="text-base">
+                  This listing comes from our earlier directory. Check current services
+                  with {agency.name} or{" "}
+                  <Link className="font-bold text-indigo underline underline-offset-4" href="/contact">
+                    suggest a correction
+                  </Link>.
+                </p>
+              ) : null}
+              {city && specialisms.some((item) => alternatives.has(item.slug)) ? (
+                <div>
+                  <h3 className="font-bold text-navy">Compare agencies in {cityLabel(city)}</h3>
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {specialisms.filter((item) => alternatives.has(item.slug)).slice(0, 3).map((item) => (
+                      <li key={item.slug}>
+                        <Link
+                          className="font-semibold text-indigo underline underline-offset-4"
+                          href={citySpecialismPath(country.slug, city.slug, item.slug)}
+                        >
+                          {alternatives.get(item.slug)?.toLocaleString("en")} other agencies listed for {item.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
             </div>
           </section>

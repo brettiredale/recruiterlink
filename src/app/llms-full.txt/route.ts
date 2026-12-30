@@ -1,3 +1,4 @@
+import { isCountryIndexable } from "@/lib/indexability";
 import { getPublishedPost, getRecentPosts } from "@/features/blog/data";
 import {
   getCountries,
@@ -63,7 +64,7 @@ export async function GET() {
   }
 
   const countrySections = countries
-    .filter((country) => country.agencyCount > 0)
+    .filter((country) => isCountryIndexable(country.agencyCount))
     .map((country) => {
       const rows = cities
         .filter((city) => city.country.slug === country.slug)
@@ -98,14 +99,14 @@ ${homeFaqs(totals)
   .map((faq) => `### ${faq.question}\n\n${faq.answer}`)
   .join("\n\n")}
 
-## What each agency page contains
+## Agency profiles
 
 - The agency's name, city and country
 - The specialisms (sectors) it is listed for
-- A description of the agency
-- A link to the agency's own website
+- A description of the agency, when available
+- A link to the agency's website, when available
 
-RecruiterLink does not publish ratings, reviews or contact details for agencies, and does not recruit itself. To contact an agency, use the website link on its page. Each agency has one page at ${siteUrl}/agencies/<agency>. A city page lists every agency in that city, 24 per page.
+Listings include imports from an earlier directory, automated summaries and agency updates. Confirm services and vacancies directly with the agency. Premium is a paid placement. See ${siteUrl}/about for sources and ${siteUrl}/contact for corrections. Each agency has one page at ${siteUrl}/agencies/<agency>. A city page lists every agency in that city, 24 per page.
 
 ## Specialisms worldwide
 
@@ -114,7 +115,7 @@ ${withoutGeneric(specialisms)
   .map((item) => `- [${item.name}](${absoluteUrl(specialismPath(item.slug))}): ${agencies(item.agencyCount)}`)
   .join("\n")}
 
-## Countries and cities
+## Countries with at least three agencies and their cities
 
 Cities with three or more agencies are listed, largest first, with the specialisms that have their own page in that city.
 

@@ -16,16 +16,16 @@ import { LatestArticles } from "@/features/blog/LatestArticles";
 import { HomeDirectory, homeCountrySlugFor } from "@/features/home-directory";
 import { getCountries, getTotals } from "@/lib/directory";
 import { homeFaqs } from "@/lib/faq";
-import { countriesPath, countryPath, searchResultsPath } from "@/lib/routes";
+import { citySpecialismPath, countriesPath, countryPath } from "@/lib/routes";
 import { pageMetadata, siteJsonLd } from "@/lib/seo";
 import { siteName } from "@/lib/site";
 
 /** Example searches under the search box. The same for every visitor. */
 const EXAMPLE_SEARCHES = [
-  "IT recruiters in London",
-  "Executive search in New York",
-  "Legal recruiters in Sydney",
-  "Engineering recruiters in Toronto",
+  { label: "IT recruiters in London", href: citySpecialismPath("united-kingdom", "london", "information-technology") },
+  { label: "Executive search in New York", href: citySpecialismPath("united-states", "new-york-ny", "executive-search") },
+  { label: "Legal recruiters in Sydney", href: citySpecialismPath("australia", "sydney-nsw", "legal") },
+  { label: "Engineering recruiters in Toronto", href: citySpecialismPath("canada", "toronto-on", "engineering") },
 ];
 
 const COUNTRY_TILES = 8;
@@ -45,19 +45,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * part of the page that looks at the request: Vercel's `x-vercel-ip-country`
  * header says which country the visitor is in. Nobody is ever redirected.
  *
- * Search engine and AI crawlers always get the worldwide version (they
- * mostly visit from the United States and should not be shown one country's
- * agencies as if that were the whole site), as do visitors with no country
- * or one we have too few agencies in.
+ * Everyone gets the same location rules and worldwide fallback.
  */
 async function VisitorDirectory() {
   const requestHeaders = await headers();
-  const isBot = /bot|crawl|spider|slurp|facebookexternalhit|preview|fetch|GPT|Claude|Perplexity|Google-Extended|bingpreview/i.test(
-    requestHeaders.get("user-agent") ?? "",
-  );
-  const countrySlug = isBot
-    ? null
-    : await homeCountrySlugFor(requestHeaders.get("x-vercel-ip-country"));
+  const countrySlug = await homeCountrySlugFor(requestHeaders.get("x-vercel-ip-country"));
   return <HomeDirectory countrySlug={countrySlug} />;
 }
 
@@ -77,12 +69,12 @@ export default async function HomePage() {
           <SearchBox className="mt-1.5" />
           <ul aria-label="Example searches" className="flex flex-wrap justify-center gap-2.5">
             {EXAMPLE_SEARCHES.map((example) => (
-              <li key={example}>
+              <li key={example.href}>
                 <Link
-                  href={searchResultsPath(example)}
+                  href={example.href}
                   className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-4 py-2 text-[15px] font-semibold text-navy hover:border-navy"
                 >
-                  {example}
+                  {example.label}
                 </Link>
               </li>
             ))}

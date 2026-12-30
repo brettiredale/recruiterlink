@@ -1,3 +1,4 @@
+import { isCountryIndexable } from "@/lib/indexability";
 import { getRecentPosts } from "@/features/blog/data";
 import { getCountries, getSpecialisms, getTotals } from "@/lib/directory";
 import { siteUrl } from "@/lib/site";
@@ -14,24 +15,24 @@ export async function GET() {
     getSpecialisms(),
     getRecentPosts(30),
   ]);
-  const listed = countries.filter((country) => country.agencyCount > 0);
+  const listed = countries.filter((country) => isCountryIndexable(country.agencyCount));
 
   const text = `# RecruiterLink
 
 > RecruiterLink is a global directory of recruitment agencies. It lists ${totals.agencyCount.toLocaleString("en")} agencies in ${totals.countryCount} countries and ${totals.cityCount.toLocaleString("en")} towns and cities, across ${totals.specialismCount} specialisms. Employers use it to find an agency for a hire; job seekers use it to find recruiters in their field.
 
-## What each agency page contains
+## Agency profiles
 
 - The agency's name, city and country
 - The specialisms (sectors) it is listed for
-- A description of the agency
-- A link to the agency's own website
+- A description of the agency, when available
+- A link to the agency's website, when available
 
-RecruiterLink does not publish ratings, reviews or contact details for agencies, and does not recruit itself. To contact an agency, use the website link on its page.
+Listings include imports from an earlier directory, automated summaries and agency updates. Confirm services and vacancies directly with the agency. Premium is a paid placement. See ${siteUrl}/about for sources and ${siteUrl}/contact for corrections.
 
 ## How addresses are built
 
-Every page has one fixed address with the same content for every visitor.
+Directory pages have stable addresses. Home page suggestions can vary by country.
 
 - Home: ${siteUrl}/
 - All countries: ${siteUrl}/countries
@@ -51,7 +52,7 @@ Slugs are lowercase words joined by hyphens, without accents.
 
 Open the city's page. It lists every agency RecruiterLink has for that city, ${"24"} per page, with Premium listings first and the rest in alphabetical order. For one sector, open the city's specialism page.
 
-## Countries
+## Countries with at least three agencies
 
 ${listed.map((country) => `- [${country.name}](${siteUrl}/${country.slug}): ${country.agencyCount.toLocaleString("en")} agencies in ${country.cityCount.toLocaleString("en")} ${country.cityCount === 1 ? "city" : "towns and cities"}`).join("\n")}
 

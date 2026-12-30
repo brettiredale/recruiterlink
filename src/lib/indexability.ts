@@ -5,6 +5,8 @@
  * These rules sit under the site-wide switch (`SITE_INDEXABLE`): until
  * launch every page is blocked whatever these functions say.
  */
+import { LISTING_LIMITS } from "../features/account/validate.ts";
+import { stripTags } from "./text.ts";
 import { isGenericSpecialism } from "./specialisms.ts";
 
 /**
@@ -14,6 +16,28 @@ import { isGenericSpecialism } from "./specialisms.ts";
  */
 export const MIN_AGENCIES_TO_INDEX = 3;
 
+/** Small country directories stay usable, with the same threshold as cities. */
+export function isCountryIndexable(agencyCount: number): boolean {
+  return agencyCount >= MIN_AGENCIES_TO_INDEX;
+}
+
+/** Unclaimed introductions from the previous directory were generated from noisy tags. */
+export function isUnclaimedImport(row: { legacy_slug: string | null; is_claimed: boolean }): boolean {
+  return row.legacy_slug !== null && !row.is_claimed;
+}
+
+/** The same minimum description length that new listings must meet. */
+export function isAgencyIndexable(agency: {
+  cityId: number | null;
+  website: string | null;
+  description: string | null;
+}): boolean {
+  if (agency.cityId == null || !agency.website || !/^https?:\/\//i.test(agency.website)) return false;
+  if (!URL.canParse(agency.website)) return false;
+  const description = stripTags(agency.description ?? "").replace(/\s+/g, " ").trim();
+  return description.length >= LISTING_LIMITS.description.min;
+}
+
 /** City pages: indexable from three published agencies. */
 export function isCityIndexable(agencyCount: number): boolean {
   return agencyCount >= MIN_AGENCIES_TO_INDEX;
@@ -22,7 +46,7 @@ export function isCityIndexable(agencyCount: number): boolean {
 /**
  * City + specialism pages: indexable only when the city itself is
  * indexable, the pair has at least three agencies, and the specialism is
- * not one of the generic ones.
+ * not generic. A filter returning the whole city adds no distinct results.
  */
 export function isCitySpecialismIndexable(input: {
   cityAgencyCount: number;
@@ -32,6 +56,7 @@ export function isCitySpecialismIndexable(input: {
   return (
     isCityIndexable(input.cityAgencyCount) &&
     input.pairAgencyCount >= MIN_AGENCIES_TO_INDEX &&
+    input.pairAgencyCount < input.cityAgencyCount &&
     !isGenericSpecialism(input.specialismSlug)
   );
 }

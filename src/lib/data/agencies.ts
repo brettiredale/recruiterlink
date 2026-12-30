@@ -1,3 +1,4 @@
+import { isAgencyIndexable } from "../indexability";
 import { embedTexts, toVectorText } from "@/lib/openai";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -207,30 +208,35 @@ export async function listRelatedAgencies(
 }
 
 /**
- * Slug and last-changed time of published agencies, in a fixed order, for
- * the sitemaps. `from` and `to` are row positions (inclusive), read 1,000
- * at a time because that is the most the API returns per request.
+ * Submit complete listings created on this site, plus imported listings
+ * claimed by an agency. A changed timestamp alone (e.g. a logo update)
+ * cannot prove that an imported description was checked. Substantive
+ * unclaimed imports can still be indexed via the directory.
+ *
+ * Read candidates in stable creation order so new listings append to the
+ * last file. Cache only the compact results, never thousands of descriptions.
  */
-export async function listAgencySitemapEntries(
-  from: number,
-  to: number,
-): Promise<{ slug: string; updatedAt: string }[]> {
-  const starts: number[] = [];
-  for (let start = from; start <= to; start += 1000) starts.push(start);
-  const batches = await Promise.all(
-    starts.map(async (start) =>
-      unwrapRows(
-        await getSupabaseServerClient()
-          .from("agencies")
-          .select("slug, updated_at")
-          .eq("status", "published")
-          .order("id")
-          .range(start, Math.min(start + 999, to)),
-        "agencies for the sitemap",
-      ),
-    ),
-  );
-  return batches.flat().map((row) => ({ slug: row.slug, updatedAt: row.updated_at }));
+export async function listAgencySitemapEntries(): Promise<{ slug: string; updatedAt: string }[]> {
+  const entries: { slug: string; updatedAt: string }[] = [];
+  const db = getSupabaseServerClient();
+  const batchSize = 1000;
+  for (let from = 0; ; from += batchSize) {
+    const rows = unwrapRows(
+      await db
+        .from("agencies")
+        .select("slug, updated_at, cityId:city_id, website, description")
+        .eq("status", "published")
+        .or("legacy_slug.is.null,is_claimed.eq.true")
+        .order("created_at")
+        .order("id")
+        .range(from, from + batchSize - 1),
+      "agencies for the sitemap",
+    );
+    for (const row of rows) {
+      if (isAgencyIndexable(row)) entries.push({ slug: row.slug, updatedAt: row.updated_at });
+    }
+    if (rows.length < batchSize) return entries;
+  }
 }
 
 type SearchOptions = {

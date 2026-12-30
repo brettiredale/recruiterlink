@@ -4,6 +4,7 @@ import { cx } from "./cx";
 export type SpecialismChipProps = {
   name: string;
   href: string;
+  indexable?: boolean;
   /** Number of agencies, shown after the name. */
   count?: number;
   /**
@@ -20,6 +21,7 @@ export type SpecialismChipProps = {
 export function SpecialismChip({
   name,
   href,
+  indexable = true,
   count,
   variant = "chip",
   active = false,
@@ -29,6 +31,8 @@ export function SpecialismChip({
   return (
     <Link
       href={href}
+      prefetch={indexable ? undefined : false}
+      rel={indexable ? undefined : "nofollow"}
       aria-current={active ? "true" : undefined}
       className={cx(
         "inline-flex min-h-11 max-w-full items-center gap-2.5 text-base leading-tight transition-colors",

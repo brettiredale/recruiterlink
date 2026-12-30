@@ -77,6 +77,7 @@ export type AgencySummary = {
 
 /** What an agency's own page needs. */
 export type AgencyDetail = AgencySummary & {
+  unclaimedImport: boolean;
   description: string | null;
   website: string | null;
   domain: string | null;

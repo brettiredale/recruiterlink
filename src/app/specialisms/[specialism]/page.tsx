@@ -1,3 +1,4 @@
+import { isCitySpecialismIndexable } from "@/lib/indexability";
 import type { Metadata } from "next";
 import { cityLabel } from "@/lib/regions";
 import { notFound } from "next/navigation";
@@ -160,6 +161,11 @@ export default async function SpecialismPage({ params }: Props) {
                   }`}
                   detail={heading}
                   count={city.specialismAgencyCount}
+                  indexable={isCitySpecialismIndexable({
+                    cityAgencyCount: city.agencyCount,
+                    pairAgencyCount: city.specialismAgencyCount,
+                    specialismSlug: specialism.slug,
+                  })}
                   href={citySpecialismPath(city.country.slug, city.slug, specialism.slug)}
                 />
               ))}

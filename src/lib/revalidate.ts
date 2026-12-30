@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache";
 import {
   BLOG_TAG,
+  AGENCY_SITEMAP_TAG,
   COUNTRIES_TAG,
   DIRECTORY_TAG,
   SPECIALISMS_TAG,
@@ -44,6 +45,7 @@ export type DirectoryChange = {
 export function revalidateDirectory(change: DirectoryChange): string[] {
   const tags = new Set<string>();
   if (change.everything) tags.add(DIRECTORY_TAG);
+  if (change.agencies?.length) tags.add(AGENCY_SITEMAP_TAG);
   for (const slug of change.agencies ?? []) tags.add(agencyTag(slug));
   for (const city of change.cities ?? []) {
     tags.add(cityTag(city.countrySlug, city.citySlug));
