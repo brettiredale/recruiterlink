@@ -1,3 +1,4 @@
+import { assessImport } from "./import-quality";
 import { isUnclaimedImport } from "../indexability";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "@/lib/env";
@@ -100,12 +101,19 @@ export function toAgencySummary(row: AgencySummaryRow): AgencySummary {
 }
 
 export function toAgencyDetail(row: AgencyDetailRow): AgencyDetail {
+  const imported = isUnclaimedImport(row);
+  const content = imported
+    ? assessImport(row.slug, row.description)
+    : { description: row.description, failed: false, duplicate: false };
   return {
     ...toAgencySummary(row),
-    unclaimedImport: isUnclaimedImport(row),
-    description: row.description,
-    website: row.website,
-    domain: row.domain,
+    unclaimedImport: imported,
+    failedSource: content.failed,
+    duplicateCopy: content.duplicate,
+    description: content.description,
+    // Failed reads can point to a parked domain or a different business.
+    website: content.failed ? null : row.website,
+    domain: content.failed ? null : row.domain,
     sortName: row.sort_name,
     cityId: row.city_id,
     createdAt: row.created_at,

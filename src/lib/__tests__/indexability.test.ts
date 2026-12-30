@@ -66,6 +66,7 @@ test("hide generated introductions on unclaimed imports only", () => {
 test("profiles must have a location, web address and meaningful visible text", () => {
   const agency = { cityId: 17, website: "https://example.com", description: "a".repeat(80) };
   assert.equal(isAgencyIndexable(agency), true);
+  assert.equal(isAgencyIndexable({ ...agency, duplicateCopy: true }), false);
   assert.equal(isAgencyIndexable({ ...agency, cityId: null }), false);
   for (const website of [null, "bad-url", "https://", "ftp://example.com"]) {
     assert.equal(isAgencyIndexable({ ...agency, website }), false);

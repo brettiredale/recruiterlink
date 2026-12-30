@@ -31,7 +31,9 @@ export function isAgencyIndexable(agency: {
   cityId: number | null;
   website: string | null;
   description: string | null;
+  duplicateCopy?: boolean;
 }): boolean {
+  if (agency.duplicateCopy) return false;
   if (agency.cityId == null || !agency.website || !/^https?:\/\//i.test(agency.website)) return false;
   if (!URL.canParse(agency.website)) return false;
   const description = stripTags(agency.description ?? "").replace(/\s+/g, " ").trim();

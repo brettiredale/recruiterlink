@@ -65,6 +65,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const agency = await loadAgency(slug);
   if (!agency) return notFoundMetadata;
   const place = locationText(agency);
+  if (agency.failedSource) {
+    return pageMetadata({
+      title: `${agency.name} in ${place}`,
+      description: `Help correct the directory listing for ${agency.name} in ${place} or compare nearby recruitment agencies.`,
+      path: agencyPath(agency.slug),
+      indexable: false,
+    });
+  }
   const specialisms = displaySpecialisms(agency.specialisms)
     .slice(0, 3)
     .map((item) => item.name);
@@ -95,7 +103,7 @@ export default async function AgencyPage({ params }: Props) {
   const { city, country } = agency;
   const place = locationText(agency);
   const premium = agency.plan === "premium";
-  const specialisms = displaySpecialisms(agency.specialisms);
+  const specialisms = agency.failedSource ? [] : displaySpecialisms(agency.specialisms);
   const introduction = toParagraphs(agency.introduction);
   const description = toParagraphs(agency.description);
   const hasText = introduction.length + description.length > 0;
@@ -160,7 +168,7 @@ export default async function AgencyPage({ params }: Props) {
               </h1>
               <p className="flex flex-wrap items-center gap-x-1.5 text-lg font-semibold text-muted">
                 <PinIcon className="shrink-0" />
-                <span>Recruitment agency in</span>
+                <span>{agency.failedSource ? "Directory listing in" : "Recruitment agency in"}</span>
                 {city && city.name !== country.name ? (
                   <span>
                     <Link
@@ -238,16 +246,16 @@ export default async function AgencyPage({ params }: Props) {
               {description.map((paragraph, index) => (
                 <p key={`description-${index}`}>{paragraph}</p>
               ))}
-              {!hasText ? (
+              {!hasText && !agency.failedSource ? (
                 <p>
-                  {agency.name} is a recruitment agency in {place}. We do not
-                  have a description for this agency yet.
+                  We do not have a confirmed description for {agency.name} in {place}.
                 </p>
               ) : null}
               {agency.unclaimedImport ? (
                 <p className="text-base">
-                  This listing comes from our earlier directory. Check current services
-                  with {agency.name} or{" "}
+                  {agency.failedSource
+                    ? "We could not confirm the details in our earlier directory. Please "
+                    : `This listing comes from our earlier directory. Check current services with ${agency.name} or `}
                   <Link className="font-bold text-indigo underline underline-offset-4" href="/contact">
                     suggest a correction
                   </Link>.
@@ -315,7 +323,7 @@ export default async function AgencyPage({ params }: Props) {
         <div className="h-8" />
       )}
 
-      <JsonLd data={agencyJsonLd(agency, summary)} />
+      {agency.failedSource ? null : <JsonLd data={agencyJsonLd(agency, summary)} />}
     </>
   );
 }

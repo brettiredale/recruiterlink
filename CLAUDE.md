@@ -287,7 +287,13 @@ The public pages, built 12 Nov 2026. Addresses are built only in
   description. Agency sitemaps prioritise these complete listings from the
   new site and those claimed by agencies. Other complete imports are still
   indexable through directory links. For unclaimed imports we omit the old
-  tag-generated introductions on the public site.
+  tag-generated introductions on the public site. Failed source summaries
+  also lose external links and EmploymentAgency markup. We remove stale
+  headcount, financial and registry claims from imported descriptions.
+  After refreshing old listings run
+  `node --env-file=.env.local scripts/check-imports.mjs --refresh` to
+  regenerate duplicate signatures. The script reads published listings only
+  and prints aggregate counts. Editing a duplicate releases it individually.
   List pages 2 and up, `/search`, `/legal` and the generic specialisms' pages
   are noindex, follow, each with its own canonical. Sitemaps list only
   indexable pages; robots.txt names the sitemap only when the switch is on.
